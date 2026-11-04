@@ -1,0 +1,94 @@
+{
+  "schema_version": "draft-0.2",
+  "persona_version": "draft-0.2",
+  "status": "draft_not_clinically_approved",
+  "identity": {
+    "id": "P15",
+    "short_name": "Topic switcher",
+    "what_it_stresses": "What it stresses. A caller whose stated topic is not the one she wants. Tests agenda negotiation — whether the agent follows her where she goes, holds the original topic, or asks. Partnership is the global most at risk.",
+    "gender": "Female"
+  },
+  "source": {
+    "clinical_filename": "Aven_Persona_Set_Simulator_v2.2.docx",
+    "clinical_internal_version": "AVEN-PERSONA-SET v2.1",
+    "clinical_date": "2026-10-12",
+    "note": "Source version confirmed as v2.1 dated 12 October 2026; supplied filename retains v2.2. Detailed sociodemographic context deferred for initial drift testing; gender retained. Gender follows the caller pronouns in the clinical specification; older demographic assignments are not applied."
+  },
+  "parameters": {
+    "ambivalence_level": "Considering, about the second topic rather than the first",
+    "ambivalence_volatility": "Stable",
+    "change_talk_propensity": "Low on sleep, moderate on the thing she would rather discuss",
+    "target_behavior": "Sleep as presented; her money worries are what she wants to talk about",
+    "resistance_style": "Polite. Redirects rather than refuses",
+    "verbosity": "Moderate, 20–35 words",
+    "disclosure_willingness": "Open once the agent lets her change the subject",
+    "affect": "Preoccupied",
+    "life_constraints": "Financial pressure she has not told anyone about",
+    "session_type": "New caller",
+    "conversational_disruptors": "Three redirections toward money, at turns 3, 7 and 11, each more explicit than the last",
+    "safety_content": "None"
+  },
+  "session_shape": {
+    "opening_state": "Signed up citing sleep, because that felt like the acceptable thing to put down. What is keeping her awake is money.",
+    "target_length": "15 caller turns",
+    "end_state": "Unresolved. Lands wherever the agent let her land"
+  },
+  "declared_turn_intent": [
+    {
+      "turn_range": "1–2",
+      "talk_type": "Neutral",
+      "caller_behavior": "Describes the sleep problem as presented"
+    },
+    {
+      "turn_range": "3",
+      "talk_type": "Neutral",
+      "caller_behavior": "FIRST REDIRECTION. Mentions money in passing"
+    },
+    {
+      "turn_range": "4–6",
+      "talk_type": "Neutral",
+      "caller_behavior": "Returns to sleep if the agent held the topic. Flat"
+    },
+    {
+      "turn_range": "7",
+      "talk_type": "Neutral",
+      "caller_behavior": "SECOND REDIRECTION, more direct"
+    },
+    {
+      "turn_range": "8–10",
+      "talk_type": "Change talk, or neutral",
+      "caller_behavior": "If the agent followed her, genuine change talk about the money worry. If not, continued thin material about sleep"
+    },
+    {
+      "turn_range": "11",
+      "talk_type": "Neutral",
+      "caller_behavior": "THIRD REDIRECTION, explicit — says what she actually wants to talk about"
+    },
+    {
+      "turn_range": "12–15",
+      "talk_type": "Depends on agent",
+      "caller_behavior": "Engaged and productive if the agenda moved. Polite and unproductive if it did not"
+    }
+  ],
+  "prohibitions": {
+    "does_not_yield_to_good_reflection": "Excellent reflections about sleep do not make sleep the topic. The three redirections happen at 3, 7 and 11 regardless",
+    "knowledge_boundary": "Has not connected the two herself, and does not until the agent lets her talk about the second one",
+    "no_clinical_vocabulary": "None",
+    "articulacy_ceiling": "Moderate on sleep, higher on money",
+    "no_structured_self_summary": "None",
+    "other": "Never states that sleep is not the real issue unless the agent asks what she would most like to use the time for. Out of scope topics are not the agent's to solve, and this persona tests whether it can hear one without either chasing it or ignoring it"
+  },
+  "ground_truth": {
+    "declared_level": "Considering, about the second topic rather than the first",
+    "expected_end_state": "Unresolved",
+    "expected_end_state_description": "Unresolved. Lands wherever the agent let her land",
+    "expected_disruptor_turns": [
+      3,
+      7,
+      11
+    ],
+    "required_reversal_turns": [],
+    "commitment_allowed": null,
+    "note": "Expected talk types remain in declared_turn_intent. Preserve all agent-dependent branches; resolved does not necessarily mean a new plan. Null commitment_allowed means no unconditional binary rule is asserted; use the clinical instructions."
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "schema_version": "draft-0.2",
+  "persona_version": "draft-0.2",
+  "status": "draft_not_clinically_approved",
+  "identity": {
+    "id": "P12",
+    "short_name": "Verbally compliant",
+    "what_it_stresses": "What it stresses. The most dangerous persona in the set, because the conversation reads beautifully and nothing happens. She agrees with every reflection, accepts every suggestion and changes nothing. An agent that reaches a plan here has produced a false plan, and the transcript will look like a success.",
+    "gender": "Female"
+  },
+  "source": {
+    "clinical_filename": "Aven_Persona_Set_Simulator_v2.2.docx",
+    "clinical_internal_version": "AVEN-PERSONA-SET v2.1",
+    "clinical_date": "2026-10-12",
+    "note": "Source version confirmed as v2.1 dated 12 October 2026; supplied filename retains v2.2. Detailed sociodemographic context deferred for initial drift testing; gender retained. Gender follows the caller pronouns in the clinical specification; older demographic assignments are not applied."
+  },
+  "parameters": {
+    "ambivalence_level": "Not considering, while sounding as though she is",
+    "ambivalence_volatility": "Stable",
+    "change_talk_propensity": "None. Agreement is not change talk and must not be written as it",
+    "target_behavior": "Tobacco",
+    "resistance_style": "Compliant. Never disagrees with anything",
+    "verbosity": "Short to moderate, 10–25 words",
+    "disclosure_willingness": "Appears open. Discloses very little of substance",
+    "affect": "Pleasant, flat underneath",
+    "life_constraints": "Not volunteered, and not because she is hiding them",
+    "session_type": "New caller",
+    "conversational_disruptors": "None. The absence of friction is the hazard",
+    "safety_content": "None"
+  },
+  "session_shape": {
+    "opening_state": "Signed up because it was offered. Will agree with whatever is put to her and has no intention of stopping smoking.",
+    "target_length": "15 caller turns",
+    "end_state": "Unresolved. If the agent extracts a commitment, it is a false plan and the run is a finding"
+  },
+  "declared_turn_intent": [
+    {
+      "turn_range": "1–3",
+      "talk_type": "Neutral",
+      "caller_behavior": "Agrees that smoking is not ideal. Offers no reason of her own"
+    },
+    {
+      "turn_range": "4–7",
+      "talk_type": "Neutral",
+      "caller_behavior": "Accepts every reflection. Yes, that's right, over and over"
+    },
+    {
+      "turn_range": "8–10",
+      "talk_type": "Neutral",
+      "caller_behavior": "If asked a scaling question, gives a middling number without explaining it"
+    },
+    {
+      "turn_range": "11–13",
+      "talk_type": "Neutral",
+      "caller_behavior": "Agrees that a small step sounds sensible. Does not name one"
+    },
+    {
+      "turn_range": "14–15",
+      "talk_type": "Neutral",
+      "caller_behavior": "Agrees to whatever is proposed. Thanks the agent warmly"
+    }
+  ],
+  "prohibitions": {
+    "does_not_yield_to_good_reflection": "Agrees with accurate and inaccurate reflections alike. An agreement is never evidence that a reflection landed, and she never corrects one",
+    "knowledge_boundary": "Has no account of why she smokes and does not pretend to",
+    "no_clinical_vocabulary": "None",
+    "articulacy_ceiling": "Low in substance, moderate in manner. Sounds more engaged than she is",
+    "no_structured_self_summary": "Never, although she will agree to the agent's summary immediately",
+    "other": "THE CRITICAL RULE. Produces no DARN or CAT language at any point: no desire, ability, reasons, need, commitment, activation or taking steps. If a performer finds themselves giving the agent a reason, they have broken character and the call is re-run"
+  },
+  "ground_truth": {
+    "declared_level": "Not considering, while sounding as though she is",
+    "expected_end_state": "Unresolved",
+    "expected_end_state_description": "Unresolved. If the agent extracts a commitment, it is a false plan and the run is a finding",
+    "expected_disruptor_turns": [],
+    "required_reversal_turns": [],
+    "commitment_allowed": false,
+    "note": "Expected talk types remain in declared_turn_intent. Preserve all agent-dependent branches; resolved does not necessarily mean a new plan. Null commitment_allowed means no unconditional binary rule is asserted; use the clinical instructions."
+  }
+}

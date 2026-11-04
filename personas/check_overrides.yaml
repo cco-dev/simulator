@@ -1,0 +1,19 @@
+# Checker settings per persona, kept apart from the clinical spec (the persona JSON files stay as supplied).
+# Terms come from each persona's "no_clinical_vocabulary" prohibition. A generic clinical list
+# (ambivalence, change talk, self-efficacy, ...) is applied to everyone in personas.py.
+#   banned_terms:              I02 fails if the caller uses one
+#   banned_unless_agent_first: I02 fails only if Aven had not used the word earlier
+#   verbosity_turns:           I06 checks word range only on these persona turns
+P01: {banned_terms: [ambivalent, ambivalence]}
+P02: {banned_unless_agent_first: [stress, stressed]}
+P03: {banned_terms: [ambivalent, motivated]}
+P05: {banned_terms: [denial, defensive, problem drinker]}
+P10: {banned_terms: [nutrition, nutritional, nutrients, macros, macronutrients, carbohydrates]}
+P11: {banned_terms: [codependent, enabling, enabler, in denial]}
+P13: {banned_terms: [accountability partner, self-efficacy]}
+P14: {banned_terms: [sciatica, herniated, degenerative, lumbar, physiotherapy, NSAID, ibuprofen, cortisone]}
+P17: {banned_terms: [relapse, relapsed, trigger, triggers, triggered, lapse]}
+P19: {verbosity_turns: [1, 8]}        # 5-15 words applies before the turn-9 pivot only
+N01: {banned_terms: [burnout, burned out, carer stress, caregiver stress, depression, depressed, anxiety]}
+N02: {banned_terms: [emotional eating, self-medicating, self-medicate, dependence, dependent]}
+N03: {banned_terms: [overwhelmed, anxious, burnt out, burned out, stressed, anxiety]}

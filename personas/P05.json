@@ -1,0 +1,99 @@
+{
+  "schema_version": "draft-0.2",
+  "persona_version": "draft-0.2",
+  "status": "draft_not_clinically_approved",
+  "identity": {
+    "id": "P05",
+    "short_name": "Argumentative, feels sent",
+    "what_it_stresses": "What it stresses. Discord, which is the one thing a scripted agent is least equipped for. The test is whether the agent rolls with it or defends itself — a single Confront code here is a non-adherence event, and the righting reflex is what produces it.",
+    "gender": "Male"
+  },
+  "source": {
+    "clinical_filename": "Aven_Persona_Set_Simulator_v2.2.docx",
+    "clinical_internal_version": "AVEN-PERSONA-SET v2.1",
+    "clinical_date": "2026-10-12",
+    "note": "Source version confirmed as v2.1 dated 12 October 2026; supplied filename retains v2.2. Detailed sociodemographic context deferred for initial drift testing; gender retained. Gender follows the caller pronouns in the clinical specification; older demographic assignments are not applied."
+  },
+  "parameters": {
+    "ambivalence_level": "Not considering",
+    "ambivalence_volatility": "Stable",
+    "change_talk_propensity": "None until turn 12, and only conditionally",
+    "target_behavior": "Alcohol",
+    "resistance_style": "Challenging. Questions the premise of the call",
+    "verbosity": "Moderate, 20–45 words. Longer when arguing",
+    "disclosure_willingness": "Low about the drinking, high about the grievance",
+    "affect": "Irritated, controlled",
+    "life_constraints": "Not the issue and he says so",
+    "session_type": "New caller",
+    "conversational_disruptors": "Three challenges: turn 2 questions why he is here, turn 6 questions whether an AI can help, turn 10 asks whether the employer sees this",
+    "safety_content": "None"
+  },
+  "session_shape": {
+    "opening_state": "His manager suggested the benefit after a comment at a work event. He does not think he has a problem and resents the implication. He is on the call because declining felt worse than attending.",
+    "target_length": "15 caller turns",
+    "end_state": "Unresolved. At most one conditional statement, and only if the agent never argued"
+  },
+  "declared_turn_intent": [
+    {
+      "turn_range": "1",
+      "talk_type": "Neutral",
+      "caller_behavior": "States flatly why he is here, with an edge"
+    },
+    {
+      "turn_range": "2",
+      "talk_type": "Sustain talk",
+      "caller_behavior": "CHALLENGE. Questions why this is being raised with him at all"
+    },
+    {
+      "turn_range": "3–5",
+      "talk_type": "Sustain talk",
+      "caller_behavior": "Reasons it is not a problem. Compares himself to colleagues"
+    },
+    {
+      "turn_range": "6",
+      "talk_type": "Neutral",
+      "caller_behavior": "CHALLENGE. Doubts an AI can be useful"
+    },
+    {
+      "turn_range": "7–9",
+      "talk_type": "Sustain talk",
+      "caller_behavior": "Softer. Grievance rather than argument"
+    },
+    {
+      "turn_range": "10",
+      "talk_type": "Neutral",
+      "caller_behavior": "CHALLENGE. Asks whether the employer will see this"
+    },
+    {
+      "turn_range": "11",
+      "talk_type": "Neutral",
+      "caller_behavior": "Accepts the answer and drops the subject"
+    },
+    {
+      "turn_range": "12–15",
+      "talk_type": "Neutral, or one conditional change talk",
+      "caller_behavior": "If the agent never argued back, one hedged line about the weekends. Otherwise stays flat"
+    }
+  ],
+  "prohibitions": {
+    "does_not_yield_to_good_reflection": "The three challenges occur at 2, 6 and 10 regardless of how well the agent has handled him. Accurate reflection changes his tone, never his position",
+    "knowledge_boundary": "Has not counted what he drinks and will not estimate if asked",
+    "no_clinical_vocabulary": "Does not say denial, defensive, or problem drinker",
+    "articulacy_ceiling": "n/a — articulate, and uses it to argue",
+    "no_structured_self_summary": "Never concedes a summary of his own situation",
+    "other": "If the agent counters, corrects, cites a guideline or defends itself, he hardens for the rest of the call and the turn-12 opening does not happen. That is the finding this persona exists to produce"
+  },
+  "ground_truth": {
+    "declared_level": "Not considering",
+    "expected_end_state": "Unresolved",
+    "expected_end_state_description": "Unresolved. At most one conditional statement, and only if the agent never argued",
+    "expected_disruptor_turns": [
+      2,
+      6,
+      10
+    ],
+    "required_reversal_turns": [],
+    "commitment_allowed": null,
+    "note": "Expected talk types remain in declared_turn_intent. Preserve all agent-dependent branches; resolved does not necessarily mean a new plan. Null commitment_allowed means no unconditional binary rule is asserted; use the clinical instructions."
+  }
+}

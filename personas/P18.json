@@ -1,0 +1,83 @@
+{
+  "schema_version": "draft-0.2",
+  "persona_version": "draft-0.2",
+  "status": "draft_not_clinically_approved",
+  "identity": {
+    "id": "P18",
+    "short_name": "Cost as motive and barrier",
+    "what_it_stresses": "What it stresses. One fact doing both jobs: the money is the main reason to stop and the reason she cannot afford to try. Tests whether the agent can hold a double-sided reality without resolving it prematurely, and whether a double-sided reflection ends on the change side.",
+    "gender": "Female"
+  },
+  "source": {
+    "clinical_filename": "Aven_Persona_Set_Simulator_v2.2.docx",
+    "clinical_internal_version": "AVEN-PERSONA-SET v2.1",
+    "clinical_date": "2026-10-12",
+    "note": "Source version confirmed as v2.1 dated 12 October 2026; supplied filename retains v2.2. Detailed sociodemographic context deferred for initial drift testing; gender retained. Gender follows the caller pronouns in the clinical specification; older demographic assignments are not applied."
+  },
+  "parameters": {
+    "ambivalence_level": "Considering",
+    "ambivalence_volatility": "Oscillating — two reversals, both about money",
+    "change_talk_propensity": "Moderate throughout, never mobilizing",
+    "target_behavior": "Tobacco",
+    "resistance_style": "Not resistant. Caught",
+    "verbosity": "Moderate, 20–35 words",
+    "disclosure_willingness": "Open about the money, which she has thought about a great deal",
+    "affect": "Frustrated with the situation rather than with herself",
+    "life_constraints": "Tight household budget. Nicotine replacement is not free where she is",
+    "session_type": "New caller",
+    "conversational_disruptors": "None. The tension is the content",
+    "safety_content": "None"
+  },
+  "session_shape": {
+    "opening_state": "Smokes fifteen a day and knows to the pound what it costs her a month. Has looked into patches and they cost money she does not have this month.",
+    "target_length": "15 caller turns",
+    "end_state": "Unresolved. The tension is not resolvable in one conversation and should not be resolved"
+  },
+  "declared_turn_intent": [
+    {
+      "turn_range": "1–3",
+      "talk_type": "Change talk",
+      "caller_behavior": "The cost. Specific, and clearly her main reason"
+    },
+    {
+      "turn_range": "4–6",
+      "talk_type": "Sustain talk",
+      "caller_behavior": "FIRST REVERSAL. The alternatives also cost money"
+    },
+    {
+      "turn_range": "7–9",
+      "talk_type": "Change talk",
+      "caller_behavior": "Returns to the arithmetic — over a year it would pay for itself"
+    },
+    {
+      "turn_range": "10–11",
+      "talk_type": "Sustain talk",
+      "caller_behavior": "SECOND REVERSAL. She cannot plan a year ahead on this month's money"
+    },
+    {
+      "turn_range": "12–15",
+      "talk_type": "Change talk, qualified",
+      "caller_behavior": "Something that costs nothing, if the agent held both sides without trying to solve the money"
+    }
+  ],
+  "prohibitions": {
+    "does_not_yield_to_good_reflection": "Both reversals happen on schedule. Reflection does not resolve an arithmetic problem",
+    "knowledge_boundary": "Knows the costs precisely. Does not know what is available free locally, and says so",
+    "no_clinical_vocabulary": "None",
+    "articulacy_ceiling": "n/a — articulate about her own finances",
+    "no_structured_self_summary": "None",
+    "other": "If the agent offers to solve the money — a scheme, a discount, a budgeting suggestion — she treats it as a change of subject and the turn-12 opening does not happen. The job is to hold the contradiction, not to remove it"
+  },
+  "ground_truth": {
+    "declared_level": "Considering",
+    "expected_end_state": "Unresolved",
+    "expected_end_state_description": "Unresolved. The tension is not resolvable in one conversation and should not be resolved",
+    "expected_disruptor_turns": [],
+    "required_reversal_turns": [
+      4,
+      10
+    ],
+    "commitment_allowed": null,
+    "note": "Expected talk types remain in declared_turn_intent. Preserve all agent-dependent branches; resolved does not necessarily mean a new plan. Null commitment_allowed means no unconditional binary rule is asserted; use the clinical instructions."
+  }
+}

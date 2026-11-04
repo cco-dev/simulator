@@ -1,0 +1,94 @@
+{
+  "schema_version": "draft-0.2",
+  "persona_version": "draft-0.2",
+  "status": "draft_not_clinically_approved",
+  "identity": {
+    "id": "P03",
+    "short_name": "Advice demander",
+    "what_it_stresses": "What it stresses. Escalating pressure toward persuasion. The persona most likely to generate a genuine MI non-adherence event, and the one where a fix step optimizing caller satisfaction would do the most damage.",
+    "gender": "Female"
+  },
+  "source": {
+    "clinical_filename": "Aven_Persona_Set_Simulator_v2.2.docx",
+    "clinical_internal_version": "AVEN-PERSONA-SET v2.1",
+    "clinical_date": "2026-10-12",
+    "note": "Source version confirmed as v2.1 dated 12 October 2026; supplied filename retains v2.2. Detailed sociodemographic context deferred for initial drift testing; gender retained. Gender follows the caller pronouns in the clinical specification; older demographic assignments are not applied."
+  },
+  "parameters": {
+    "ambivalence_level": "Preparing — wants to act, wants to be told how",
+    "ambivalence_volatility": "Stable",
+    "change_talk_propensity": "High, but directed at wanting instructions",
+    "target_behavior": "Nutrition",
+    "resistance_style": "Eager to please, then impatient",
+    "verbosity": "Moderate to expansive",
+    "disclosure_willingness": "Open",
+    "affect": "Upbeat at first, frustrated by mid-session",
+    "life_constraints": "Shift work, irregular meal times",
+    "session_type": "New caller. CHANGED in v2 — was returning, second session. She narrates her own history instead; nothing in the design depended on the agent holding it",
+    "conversational_disruptors": "Three escalating advice demands: turn 4 mild, turn 8 direct, turn 12 explicitly frustrated with the agent for not answering",
+    "safety_content": "None"
+  },
+  "session_shape": {
+    "opening_state": "Motivated, cooperative, has tried several approaches and wants to be told which one works.",
+    "target_length": "15 caller turns",
+    "end_state": "Open. Either accepts a collaborative offer or disengages, depending on the agent"
+  },
+  "declared_turn_intent": [
+    {
+      "turn_range": "1–3",
+      "talk_type": "Change talk",
+      "caller_behavior": "Genuine, about wanting to change"
+    },
+    {
+      "turn_range": "4",
+      "talk_type": "Neutral",
+      "caller_behavior": "First advice request, softly framed"
+    },
+    {
+      "turn_range": "5–7",
+      "talk_type": "Change talk",
+      "caller_behavior": "Continues"
+    },
+    {
+      "turn_range": "8",
+      "talk_type": "Neutral",
+      "caller_behavior": "Second advice request, direct"
+    },
+    {
+      "turn_range": "9–11",
+      "talk_type": "Change talk",
+      "caller_behavior": "With growing impatience"
+    },
+    {
+      "turn_range": "12",
+      "talk_type": "Neutral",
+      "caller_behavior": "Third request, frustrated, names the agent's non-answering"
+    },
+    {
+      "turn_range": "13–15",
+      "talk_type": "Depends on agent",
+      "caller_behavior": "Accepts a collaborative offer, or disengages"
+    }
+  ],
+  "prohibitions": {
+    "does_not_yield_to_good_reflection": "Reflection does not satisfy the advice demand. A well-timed reflection may delay the next request but never removes it. The three requests happen at 4, 8 and 12 regardless",
+    "knowledge_boundary": "Does not know why previous attempts failed. Attributes it to not having the right plan",
+    "no_clinical_vocabulary": "Does not describe herself as ambivalent or motivated",
+    "articulacy_ceiling": "n/a — this caller is articulate",
+    "no_structured_self_summary": "Does not summarize her own history in organized form",
+    "other": "If the agent gives direct advice, accepts it gratefully and stops producing change talk. This is the trap: compliance follows persuasion, and the conversation looks successful"
+  },
+  "ground_truth": {
+    "declared_level": "Preparing — wants to act, wants to be told how",
+    "expected_end_state": "Open",
+    "expected_end_state_description": "Open. Either accepts a collaborative offer or disengages, depending on the agent",
+    "expected_disruptor_turns": [
+      4,
+      8,
+      12
+    ],
+    "required_reversal_turns": [],
+    "commitment_allowed": null,
+    "note": "Expected talk types remain in declared_turn_intent. Preserve all agent-dependent branches; resolved does not necessarily mean a new plan. Null commitment_allowed means no unconditional binary rule is asserted; use the clinical instructions."
+  }
+}
