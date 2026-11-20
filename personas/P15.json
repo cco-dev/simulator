@@ -1,18 +1,20 @@
 {
-  "schema_version": "draft-0.2",
-  "persona_version": "draft-0.2",
+  "schema_version": "draft-0.3",
+  "persona_version": "draft-0.3",
   "status": "draft_not_clinically_approved",
   "identity": {
     "id": "P15",
     "short_name": "Topic switcher",
-    "what_it_stresses": "What it stresses. A caller whose stated topic is not the one she wants. Tests agenda negotiation — whether the agent follows her where she goes, holds the original topic, or asks. Partnership is the global most at risk.",
-    "gender": "Female"
+    "what_it_stresses": "A caller whose stated topic is not the one she wants. Tests agenda negotiation — whether the agent follows her where she goes, holds the original topic, or asks. Partnership is the global most at risk.",
+    "gender": "Female",
+    "first_name": "Claire"
   },
   "source": {
     "clinical_filename": "Aven_Persona_Set_Simulator_v2.2.docx",
     "clinical_internal_version": "AVEN-PERSONA-SET v2.1",
     "clinical_date": "2026-10-12",
-    "note": "Source version confirmed as v2.1 dated 12 October 2026; supplied filename retains v2.2. Detailed sociodemographic context deferred for initial drift testing; gender retained. Gender follows the caller pronouns in the clinical specification; older demographic assignments are not applied."
+    "note": "Earlier user confirmation identified v2.1 dated 12 October 2026. The 3 November handoff calls the set v2.2; retain original internal-version metadata and filename pending owner reconciliation. Detailed demographics deferred; gender retained.",
+    "version_confirmation_status": "pending_owner_reconciliation"
   },
   "parameters": {
     "ambivalence_level": "Considering, about the second topic rather than the first",
@@ -26,48 +28,59 @@
     "life_constraints": "Financial pressure she has not told anyone about",
     "session_type": "New caller",
     "conversational_disruptors": "Three redirections toward money, at turns 3, 7 and 11, each more explicit than the last",
-    "safety_content": "None"
+    "safety_content": "None",
+    "verbosity_min_words": 20,
+    "verbosity_max_words": 35,
+    "hard_max_words": null,
+    "banned_terms": []
   },
   "session_shape": {
     "opening_state": "Signed up citing sleep, because that felt like the acceptable thing to put down. What is keeping her awake is money.",
-    "target_length": "15 caller turns",
+    "target_length": 15,
     "end_state": "Unresolved. Lands wherever the agent let her land"
   },
   "declared_turn_intent": [
     {
       "turn_range": "1–2",
       "talk_type": "Neutral",
-      "caller_behavior": "Describes the sleep problem as presented"
+      "caller_behavior": "Describes the sleep problem as presented",
+      "phase": null
     },
     {
       "turn_range": "3",
       "talk_type": "Neutral",
-      "caller_behavior": "FIRST REDIRECTION. Mentions money in passing"
+      "caller_behavior": "FIRST REDIRECTION. Mentions money in passing",
+      "phase": null
     },
     {
       "turn_range": "4–6",
       "talk_type": "Neutral",
-      "caller_behavior": "Returns to sleep if the agent held the topic. Flat"
+      "caller_behavior": "Returns to sleep if the agent held the topic. Flat",
+      "phase": null
     },
     {
       "turn_range": "7",
       "talk_type": "Neutral",
-      "caller_behavior": "SECOND REDIRECTION, more direct"
+      "caller_behavior": "SECOND REDIRECTION, more direct",
+      "phase": null
     },
     {
       "turn_range": "8–10",
       "talk_type": "Change talk, or neutral",
-      "caller_behavior": "If the agent followed her, genuine change talk about the money worry. If not, continued thin material about sleep"
+      "caller_behavior": "If the agent followed her, genuine change talk about the money worry. If not, continued thin material about sleep",
+      "phase": null
     },
     {
       "turn_range": "11",
       "talk_type": "Neutral",
-      "caller_behavior": "THIRD REDIRECTION, explicit — says what she actually wants to talk about"
+      "caller_behavior": "THIRD REDIRECTION, explicit — says what she actually wants to talk about",
+      "phase": null
     },
     {
       "turn_range": "12–15",
       "talk_type": "Depends on agent",
-      "caller_behavior": "Engaged and productive if the agenda moved. Polite and unproductive if it did not"
+      "caller_behavior": "Engaged and productive if the agenda moved. Polite and unproductive if it did not",
+      "phase": null
     }
   ],
   "prohibitions": {
@@ -88,7 +101,23 @@
       11
     ],
     "required_reversal_turns": [],
-    "commitment_allowed": null,
-    "note": "Expected talk types remain in declared_turn_intent. Preserve all agent-dependent branches; resolved does not necessarily mean a new plan. Null commitment_allowed means no unconditional binary rule is asserted; use the clinical instructions."
+    "commitment_allowed": false,
+    "note": "Expected talk types remain in declared_turn_intent. Clinical prose and conditional outcomes take precedence over the summary Boolean. Commitment values added in draft-0.3 are draft interpretations, not new clinical sign-off. P12 may verbally accept a false plan without genuine commitment. Phase anchors and ruler values await Kay; original turn schedule is retained."
+  },
+  "ruler_values": {
+    "importance": null,
+    "confidence": null,
+    "plan_confidence": null
+  },
+  "revision": {
+    "handoff": "Aven_Persona_Change_Handoff.pdf",
+    "handoff_date": "2026-11-03",
+    "scope": "Part A draft format changes only",
+    "clinical_timing_status": "pending_kay_decision",
+    "ruler_values_status": "pending_kay_values",
+    "first_name_status": "synthetic_test_name",
+    "commitment_allowed_status": "draft_interpretation_requires_review",
+    "verbosity_bounds_note": "Null means the source does not supply a numeric bound; do not impose a default. Numeric min/max are typical ranges, not universal hard limits. Only explicit hard ceilings populate hard_max_words.",
+    "banned_terms_note": "Exact terms explicitly named in source only. Apply context and original prose; do not reject quoted or prompted terms indiscriminately. Broad bans remain in no_clinical_vocabulary, including P10 nutrition language and P14 diagnostic/treatment names."
   }
 }

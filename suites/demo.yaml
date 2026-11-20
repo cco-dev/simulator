@@ -5,7 +5,7 @@ personas: [P01, P02, P04, P12]   # persona IDs (files in personas/) - P04 is the
 repeats: 1                       # each repeat uses the next seed
 seed: 1000
 concurrency: 2
-turn_cap: 30                     # max persona turns before the harness stops (Aven's flow needs ~20-30)
+turn_cap: 40                     # max persona turns before the harness stops (Aven's flow needs ~20-30)
 opener: "hi"                     # sent as a harness turn if Aven does not speak first
 end_policy: aven                 # aven = only Aven ends the chat (caller "end" ignored until Aven closes); persona = caller may leave at its planned length
 

@@ -100,7 +100,7 @@ The thresholds are first guesses. Calibrate them on P01–P04 before trusting th
 
 ## Personas
 
-`personas\*.json` holds the team's 20 persona files (schema draft-0.2), used as supplied. `personas.py` reads that format directly, and the older flat YAML format still works.
+`personas\*.json` holds your team's 20 persona files (schema draft-0.2), used as supplied. `personas.py` reads that format directly, and the older flat YAML format still works.
 
 - **Word ranges.** These are parsed from the verbosity text, for example "Moderate, 15-40 words". When the spec says length moves ("lengthens when engaged", "variable"), the range is soft and the checker allows 50% either way. A limit like "never more than 25 words" in a prohibition becomes a hard maximum.
 - **Overlapping turn rows.** When two rows cover the same turn (P02 has 1-5 and 3), the narrower row wins.

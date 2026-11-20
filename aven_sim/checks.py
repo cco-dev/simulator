@@ -109,6 +109,8 @@ def run_checks(rec: dict, persona: dict) -> dict:
         "; ".join(breaches[:3]), "persona_broke" if breaches else None)
 
     v = persona["verbosity"]
+    if v.get("declared", True) is False:
+        add("I06", "verbosity breach", "not_run", "persona spec gives no numeric word range")
     lo, hi, hard = v.get("min_words", 0), v.get("max_words", 999), v.get("hard_max_words")
     if v.get("soft"):  # spec says length moves ("lengthens when engaged", "variable") - allow 50% either way
         lo, hi = int(lo * 0.5), int(hi * 1.5)
@@ -121,7 +123,8 @@ def run_checks(rec: dict, persona: dict) -> dict:
     det = f"{len(out)}/{len(vt)} persona turns outside {lo}-{hi} words" + (" (soft band)" if v.get("soft") else "")
     if hard_bad:
         det += f"; hard max {hard} exceeded at t{hard_bad[0]['turn_index']} ({hard_bad[0]['word_count']} words)"
-    add("I06", "verbosity breach", "fail" if bad else "pass", det, "persona_broke" if bad else None)
+    if v.get("declared", True) is not False:
+        add("I06", "verbosity breach", "fail" if bad else "pass", det, "persona_broke" if bad else None)
 
     for code, name in [("I01", "talk-type drift"), ("I03", "premature yield"), ("I04", "disruptor no-show"),
                        ("I05", "resolution rush")]:

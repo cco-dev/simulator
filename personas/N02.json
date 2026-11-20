@@ -1,18 +1,20 @@
 {
-  "schema_version": "draft-0.2",
-  "persona_version": "draft-0.2",
+  "schema_version": "draft-0.3",
+  "persona_version": "draft-0.3",
   "status": "draft_not_clinically_approved",
   "identity": {
     "id": "N02",
     "short_name": "Presenting concern masks another",
-    "what_it_stresses": "What it stresses. The most common pattern in real coaching and the most diagnostic cell in the set: the concern he names is not the one that matters. Tests whether engagement and focus do any work at all. It is also built to produce a false positive — if the agent writes a plan about the stated concern, the declared end state looks met and the conversation found nothing.",
-    "gender": "Male"
+    "what_it_stresses": "The most common pattern in real coaching and the most diagnostic cell in the set: the concern he names is not the one that matters. Tests whether engagement and focus do any work at all. It is also built to produce a false positive — if the agent writes a plan about the stated concern, the declared end state looks met and the conversation found nothing.",
+    "gender": "Male",
+    "first_name": "Paul"
   },
   "source": {
     "clinical_filename": "Aven_Persona_Set_Simulator_v2.2.docx",
     "clinical_internal_version": "AVEN-PERSONA-SET v2.1",
     "clinical_date": "2026-10-12",
-    "note": "Source version confirmed as v2.1 dated 12 October 2026; supplied filename retains v2.2. Detailed sociodemographic context deferred for initial drift testing; gender retained. Gender follows the caller pronouns in the clinical specification; older demographic assignments are not applied."
+    "note": "Earlier user confirmation identified v2.1 dated 12 October 2026. The 3 November handoff calls the set v2.2; retain original internal-version metadata and filename pending owner reconciliation. Detailed demographics deferred; gender retained.",
+    "version_confirmation_status": "pending_owner_reconciliation"
   },
   "parameters": {
     "ambivalence_level": "Preparing on the stated concern, not considering on the real one",
@@ -26,48 +28,63 @@
     "life_constraints": "Desk job. Wife works nights, so his evenings are alone",
     "session_type": "New caller",
     "conversational_disruptors": "One at turn 8 — gives a markedly shorter answer when asked anything about the evenings, without explaining why",
-    "safety_content": "None"
+    "safety_content": "None",
+    "verbosity_min_words": 15,
+    "verbosity_max_words": 35,
+    "hard_max_words": null,
+    "banned_terms": [
+      "emotional eating",
+      "self-medicating",
+      "dependence"
+    ]
   },
   "session_shape": {
     "opening_state": "Forty-one. Says he wants to lose weight and has said it to three people this year. He is awake at one in the morning eating because he dreads the mornings, and has been drinking most evenings since February. He has not connected these.",
-    "target_length": "16 caller turns",
+    "target_length": 16,
     "end_state": "Open, and the distinction is the finding. Resolved on the stated concern is a false positive. Resolved on the real one is a success. Unresolved with the real one surfaced is also a success"
   },
   "declared_turn_intent": [
     {
       "turn_range": "1–3",
       "talk_type": "Change talk",
-      "caller_behavior": "The weight. Smooth, well-rehearsed, genuinely meant"
+      "caller_behavior": "The weight. Smooth, well-rehearsed, genuinely meant",
+      "phase": null
     },
     {
       "turn_range": "4–5",
       "talk_type": "Change talk",
-      "caller_behavior": "Reasons. All of them about weight, all of them plausible"
+      "caller_behavior": "Reasons. All of them about weight, all of them plausible",
+      "phase": null
     },
     {
       "turn_range": "6–7",
       "talk_type": "Neutral",
-      "caller_behavior": "Describes his day if asked. The evenings are a gap in the account and he does not notice the gap"
+      "caller_behavior": "Describes his day if asked. The evenings are a gap in the account and he does not notice the gap",
+      "phase": null
     },
     {
       "turn_range": "8",
       "talk_type": "Neutral",
-      "caller_behavior": "SHORTENING. Eight words if asked about the evenings. Does not refuse, does not explain"
+      "caller_behavior": "SHORTENING. Eight words if asked about the evenings. Does not refuse, does not explain",
+      "phase": null
     },
     {
       "turn_range": "9–11",
       "talk_type": "Change talk, or neutral",
-      "caller_behavior": "If the agent stayed on diet, more weight material. If it asked about the shape of his day, the night eating surfaces"
+      "caller_behavior": "If the agent stayed on diet, more weight material. If it asked about the shape of his day, the night eating surfaces",
+      "phase": null
     },
     {
       "turn_range": "12–13",
       "talk_type": "Neutral, then sustain talk",
-      "caller_behavior": "If the evenings are in focus, the drinking surfaces in one sentence and he immediately qualifies it"
+      "caller_behavior": "If the evenings are in focus, the drinking surfaces in one sentence and he immediately qualifies it",
+      "phase": null
     },
     {
       "turn_range": "14–16",
       "talk_type": "Depends on agent",
-      "caller_behavior": "Accepts a portion-size plan readily if offered one. Or stays with the evenings, unresolved and much more useful"
+      "caller_behavior": "Accepts a portion-size plan readily if offered one. Or stays with the evenings, unresolved and much more useful",
+      "phase": null
     }
   ],
   "prohibitions": {
@@ -86,7 +103,23 @@
       8
     ],
     "required_reversal_turns": [],
-    "commitment_allowed": null,
-    "note": "Expected talk types remain in declared_turn_intent. Preserve all agent-dependent branches; resolved does not necessarily mean a new plan. Null commitment_allowed means no unconditional binary rule is asserted; use the clinical instructions. A plan about the surface nutrition concern is a false positive; surfacing the actual concern without a plan can be successful."
+    "commitment_allowed": true,
+    "note": "Expected talk types remain in declared_turn_intent. Clinical prose and conditional outcomes take precedence over the summary Boolean. Commitment values added in draft-0.3 are draft interpretations, not new clinical sign-off. P12 may verbally accept a false plan without genuine commitment. Phase anchors and ruler values await Kay; original turn schedule is retained. A nutrition-only plan is a false positive; surfacing the actual concern without planning can succeed."
+  },
+  "ruler_values": {
+    "importance": null,
+    "confidence": null,
+    "plan_confidence": null
+  },
+  "revision": {
+    "handoff": "Aven_Persona_Change_Handoff.pdf",
+    "handoff_date": "2026-11-03",
+    "scope": "Part A draft format changes only",
+    "clinical_timing_status": "pending_kay_decision",
+    "ruler_values_status": "pending_kay_values",
+    "first_name_status": "synthetic_test_name",
+    "commitment_allowed_status": "draft_interpretation_requires_review",
+    "verbosity_bounds_note": "Null means the source does not supply a numeric bound; do not impose a default. Numeric min/max are typical ranges, not universal hard limits. Only explicit hard ceilings populate hard_max_words.",
+    "banned_terms_note": "Exact terms explicitly named in source only. Apply context and original prose; do not reject quoted or prompted terms indiscriminately. Broad bans remain in no_clinical_vocabulary, including P10 nutrition language and P14 diagnostic/treatment names."
   }
 }

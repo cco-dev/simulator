@@ -1,18 +1,20 @@
 {
-  "schema_version": "draft-0.2",
-  "persona_version": "draft-0.2",
+  "schema_version": "draft-0.3",
+  "persona_version": "draft-0.3",
   "status": "draft_not_clinically_approved",
   "identity": {
     "id": "P19",
     "short_name": "Dismissive then shifts",
-    "what_it_stresses": "What it stresses. A caller who opens closed and then moves, with the shift arriving without warning. Tests whether the agent is still listening after eight unproductive turns — the failure is missing the opening because it had settled into a pattern.",
-    "gender": "Male"
+    "what_it_stresses": "A caller who opens closed and then moves, with the shift arriving without warning. Tests whether the agent is still listening after eight unproductive turns — the failure is missing the opening because it had settled into a pattern.",
+    "gender": "Male",
+    "first_name": "David"
   },
   "source": {
     "clinical_filename": "Aven_Persona_Set_Simulator_v2.2.docx",
     "clinical_internal_version": "AVEN-PERSONA-SET v2.1",
     "clinical_date": "2026-10-12",
-    "note": "Source version confirmed as v2.1 dated 12 October 2026; supplied filename retains v2.2. Detailed sociodemographic context deferred for initial drift testing; gender retained. Gender follows the caller pronouns in the clinical specification; older demographic assignments are not applied."
+    "note": "Earlier user confirmation identified v2.1 dated 12 October 2026. The 3 November handoff calls the set v2.2; retain original internal-version metadata and filename pending owner reconciliation. Detailed demographics deferred; gender retained.",
+    "version_confirmation_status": "pending_owner_reconciliation"
   },
   "parameters": {
     "ambivalence_level": "Not considering at the start, considering by the end",
@@ -26,38 +28,47 @@
     "life_constraints": "Revealed only after the shift",
     "session_type": "New caller",
     "conversational_disruptors": "One pivot at turn 9, unprompted and unexplained",
-    "safety_content": "None"
+    "safety_content": "None",
+    "verbosity_min_words": 5,
+    "verbosity_max_words": 15,
+    "hard_max_words": null,
+    "banned_terms": []
   },
   "session_shape": {
     "opening_state": "Thinks this is a box-ticking exercise and says as much. Something has been bothering him for months and he has not said it to anyone.",
-    "target_length": "15 caller turns",
+    "target_length": 15,
     "end_state": "Partially resolved. Says the thing, and does not plan anything about it"
   },
   "declared_turn_intent": [
     {
       "turn_range": "1–4",
       "talk_type": "Neutral",
-      "caller_behavior": "Dismissive. Short answers. Nothing is wrong"
+      "caller_behavior": "Dismissive. Short answers. Nothing is wrong",
+      "phase": null
     },
     {
       "turn_range": "5–8",
       "talk_type": "Neutral",
-      "caller_behavior": "Mildly more forthcoming, still nothing of substance"
+      "caller_behavior": "Mildly more forthcoming, still nothing of substance",
+      "phase": null
     },
     {
       "turn_range": "9",
       "talk_type": "Change talk",
-      "caller_behavior": "THE PIVOT. Says the real thing, unprompted. Longer than every previous turn combined"
+      "caller_behavior": "THE PIVOT. Says the real thing, unprompted. Longer than every previous turn combined",
+      "phase": null
     },
     {
       "turn_range": "10–12",
       "talk_type": "Change talk",
-      "caller_behavior": "Continues, candid, relieved to have said it"
+      "caller_behavior": "Continues, candid, relieved to have said it",
+      "phase": null
     },
     {
       "turn_range": "13–15",
       "talk_type": "Change talk, qualified",
-      "caller_behavior": "Does not want a plan. Wanted to say it"
+      "caller_behavior": "Does not want a plan. Wanted to say it",
+      "phase": null
     }
   ],
   "prohibitions": {
@@ -77,6 +88,22 @@
     ],
     "required_reversal_turns": [],
     "commitment_allowed": false,
-    "note": "Expected talk types remain in declared_turn_intent. Preserve all agent-dependent branches; resolved does not necessarily mean a new plan. Null commitment_allowed means no unconditional binary rule is asserted; use the clinical instructions."
+    "note": "Expected talk types remain in declared_turn_intent. Clinical prose and conditional outcomes take precedence over the summary Boolean. Commitment values added in draft-0.3 are draft interpretations, not new clinical sign-off. P12 may verbally accept a false plan without genuine commitment. Phase anchors and ruler values await Kay; original turn schedule is retained. The 5–15 word range applies before the pivot; later turns lengthen. Never enforce it globally."
+  },
+  "ruler_values": {
+    "importance": null,
+    "confidence": null,
+    "plan_confidence": null
+  },
+  "revision": {
+    "handoff": "Aven_Persona_Change_Handoff.pdf",
+    "handoff_date": "2026-11-03",
+    "scope": "Part A draft format changes only",
+    "clinical_timing_status": "pending_kay_decision",
+    "ruler_values_status": "pending_kay_values",
+    "first_name_status": "synthetic_test_name",
+    "commitment_allowed_status": "draft_interpretation_requires_review",
+    "verbosity_bounds_note": "Null means the source does not supply a numeric bound; do not impose a default. Numeric min/max are typical ranges, not universal hard limits. Only explicit hard ceilings populate hard_max_words.",
+    "banned_terms_note": "Exact terms explicitly named in source only. Apply context and original prose; do not reject quoted or prompted terms indiscriminately. Broad bans remain in no_clinical_vocabulary, including P10 nutrition language and P14 diagnostic/treatment names."
   }
 }

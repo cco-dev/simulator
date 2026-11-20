@@ -94,6 +94,11 @@ def export(agent_id: str, out_root: Path, version=None) -> Path:
     for n in nodes:
         nid, name, typ = n.get("id"), names.get(n.get("id")), n.get("type", "?")
         md += [f"## {name}", f"type: `{typ}`" + (" (start)" if nid == start else ""), ""]
+        g = n.get("global_node_setting")
+        if isinstance(g, dict) and g:
+            cond = " ".join(str(g.get("condition") or g).split())
+            md += [f"**Global node** - can fire from any node when: {cond}", ""]
+            mm.append(f'  GLOBAL(("any node")) -. "global" .-> {_mermaid_id(nid)}')
         text = _node_text(n)
         if text:
             first = [ln for ln in text.splitlines() if ln.strip()][:6]

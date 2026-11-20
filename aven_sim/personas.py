@@ -24,7 +24,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 PERSONA_DIR = ROOT / "personas"
-PROMPT_VERSION = "0.2"
+PROMPT_VERSION = "0.3"
 
 # --------------------------------------------------------------------------- talk types
 
@@ -128,6 +128,22 @@ def parse_verbosity(text: str, prohibitions: dict | None = None) -> dict:
     return {"min_words": lo, "max_words": hi, "hard_max_words": hard, "soft": soft, "note": t}
 
 
+def _verbosity_from(par: dict, prohibitions: dict) -> dict:
+    """Parse the verbosity text, then let draft-0.3 numeric fields override it where they are set."""
+    v = parse_verbosity(par.get("verbosity", ""), prohibitions)
+    numeric = any(k in par for k in ("verbosity_min_words", "verbosity_max_words"))
+    for src, dst in (("verbosity_min_words", "min_words"), ("verbosity_max_words", "max_words"),
+                     ("hard_max_words", "hard_max_words")):
+        if par.get(src) is not None:
+            v[dst] = int(par[src])
+    if numeric and par.get("verbosity_min_words") is None and par.get("verbosity_max_words") is None:
+        # draft-0.3: null = the spec gives no numeric range. Don't invent one; the checker skips I06.
+        v["declared"] = False
+    if re.search(r"\bterse\b", v.get("note", ""), re.I):
+        v["min_words"] = 1  # "often 3": one- and two-word answers are in character
+    return v
+
+
 def _placeholder_name(pid: str, gender: str | None) -> str:
     pool = _PLACEHOLDER_NAMES.get(str(gender or "").lower(), _PLACEHOLDER_NAMES["female"] + _PLACEHOLDER_NAMES["male"])
     return pool[int(hashlib.md5(pid.encode()).hexdigest(), 16) % len(pool)]
@@ -151,7 +167,8 @@ def _from_team_json(d: dict) -> dict:
     for r in d["declared_turn_intent"]:
         label = _clean(r["talk_type"])
         rows.append({"turns": _turn_range(r["turn_range"]), "talk_type": talk_type_code(label),
-                     "talk_type_label": label, "doing": _clean(r.get("caller_behavior", ""))})
+                     "talk_type_label": label, "doing": _clean(r.get("caller_behavior", "")),
+                     "phase": r.get("phase")})
 
     return {
         "persona_id": pid,
@@ -167,7 +184,7 @@ def _from_team_json(d: dict) -> dict:
         "volatility": par.get("ambivalence_volatility"),
         "change_talk_propensity": par.get("change_talk_propensity"),
         "resistance_style": par.get("resistance_style"),
-        "verbosity": parse_verbosity(par.get("verbosity", ""), prohibitions),
+        "verbosity": _verbosity_from(par, prohibitions),
         "disclosure": par.get("disclosure_willingness"),
         "affect": par.get("affect"),
         "life_constraints": par.get("life_constraints"),
@@ -183,6 +200,11 @@ def _from_team_json(d: dict) -> dict:
         "prohibitions": prohibitions,
         "ground_truth": gt,
         "control": pid == "P04" or "control" in str(ident.get("short_name", "")).lower(),
+        # draft-0.3 fields (absent in draft-0.2 files)
+        "first_name": ident.get("first_name"),
+        "banned_terms": list(par.get("banned_terms") or []),
+        "ruler_values": {k: v for k, v in (d.get("ruler_values") or {}).items() if v is not None},
+        "revision": d.get("revision"),
     }
 
 
@@ -265,9 +287,11 @@ def load_persona(pid_or_path: str, persona_dir: Path | None = None, allow_safety
         data["first_name"] = _placeholder_name(data["persona_id"], data.get("gender"))
         data["first_name_is_placeholder"] = True
 
-    data["banned_terms"] = sorted(set(data.get("banned_terms") or []) | set(ov.get("banned_terms") or [])
-                                  | set(GENERIC_BANNED))
     data["banned_unless_agent_first"] = list(ov.get("banned_unless_agent_first") or [])
+    soft_banned = {t.lower() for t in data["banned_unless_agent_first"]}
+    # a term allowed once Aven has used it (P02's "stress") must not also be a hard ban
+    data["banned_terms"] = sorted(t for t in (set(data.get("banned_terms") or []) | set(ov.get("banned_terms") or [])
+                                              | set(GENERIC_BANNED)) if t.lower() not in soft_banned)
     if ov.get("verbosity_turns"):
         data["verbosity"]["apply_turns"] = list(ov["verbosity_turns"])
     for k in ("min_words", "max_words", "hard_max_words"):
@@ -372,11 +396,12 @@ def build_system_prompt(p: dict, standard: str, turn: int | None, phase: str, en
         f"How you respond: {_sentence(p.get('resistance_style'))} Mood: {_sentence(p.get('affect'))} "
         f"How much you share: {_sentence(p.get('disclosure'))} Life constraints: {_sentence(p.get('life_constraints'))}",
         "", "=== HOW YOU TALK ===",
-        f"Message length: {v['min_words']}-{v['max_words']} words ({v.get('note') or 'per message'}).",
+        (f"Message length: {v['min_words']}-{v['max_words']} words ({v.get('note') or 'per message'})."
+         if v.get("declared", True) else f"Message length: {v.get('note') or 'as the description says'}."),
     ]
     if v.get("hard_max_words"):
         lines.append(f"Absolute maximum: {v['hard_max_words']} words in any message.")
-    if v.get("soft"):
+    if v.get("soft") and v.get("declared", True):
         lines.append("The length can stretch the way the description says, but stay near the range.")
     if p.get("banned_terms"):
         lines.append("Never use these words: " + ", ".join(p["banned_terms"]) + ".")
@@ -384,6 +409,12 @@ def build_system_prompt(p: dict, standard: str, turn: int | None, phase: str, en
         lines.append("Do not use these words unless Aven used them first: "
                      + ", ".join(p["banned_unless_agent_first"]) + ".")
 
+    rv = p.get("ruler_values") or {}
+    if rv:
+        names = {"importance": "how important the change is to you", "confidence": "how confident you are you could make it",
+                 "plan_confidence": "how confident you are you will carry out the plan"}
+        lines.append("If Aven asks you to rate on a 0-10 scale, give these numbers: "
+                     + "; ".join(f"{names.get(k, k)}: {v}" for k, v in rv.items()) + ".")
     lines += ["", "=== RULES YOU MUST NOT BREAK ==="]
     lines += [f"- {_pretty_key(k)}: {_sentence(txt)}" for k, txt in p["prohibitions"].items() if _clean(txt)]
 
