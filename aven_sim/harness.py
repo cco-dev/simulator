@@ -19,6 +19,11 @@ from .trace import dump_jsonl, write_stc
 INTAKE_NODES = {"begin", "init_session", "welcome node", "extract_name", "save new user data", "save_new_user_data"}
 
 
+def _first_set(*vals):
+    """First value that is not None. Plain `or` would skip a real version 0."""
+    return next((v for v in vals if v is not None), None)
+
+
 def now_iso():
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
@@ -59,8 +64,9 @@ def make_caller(cfg, seed):
     c = cfg["caller"]
     if c["provider"] == "mock":
         return MockCaller(seed=seed)
+    # 1000 is a floor: older suite files said 300, which left no room and caused empty replies
     return LLMCaller(c["provider"], c["model"], c.get("temperature", 0.7), seed, c.get("price_per_mtok"),
-                     c.get("max_tokens", 300))
+                     max(int(c.get("max_tokens") or 1500), 1000))
 
 
 def make_aven(cfg, seed):
@@ -213,8 +219,9 @@ def run_conversation(cfg, persona, standard, std_version, seed, run_id, out_dir,
         "standard_version": std_version, "prompt_version": P.PROMPT_VERSION, "prompt_hash": P.prompt_hash(persona, standard),
         "caller_provider": cfg["caller"]["provider"], "caller_model": getattr(caller, "model", None),
         "caller_family": getattr(caller, "family", None), "caller_temperature": caller.temperature,
-        "caller_tokens": caller.tokens, "aven_agent_id": (raw or {}).get("agent_id") or a.get("agent_id", "mock"),
-        "aven_flow_version": (raw or {}).get("version") or (raw or {}).get("agent_version") or a.get("agent_version", "latest"),
+        "caller_tokens": caller.tokens, "caller_retries": getattr(caller, "retries", 0), "aven_agent_id": (raw or {}).get("agent_id") or a.get("agent_id", "mock"),
+        "aven_flow_version": _first_set((raw or {}).get("version"), (raw or {}).get("agent_version"), a.get("agent_version"), "latest"),
+        "aven_conversation_flow": cfg.get("_flow_info"),
         "end_policy": cfg.get("end_policy", "aven"),
         "aven_model_family": a.get("model_family", "unknown"), "seed": seed, "run_id": run_id,
         "run_timestamp": now_iso(), "provenance": "generated", "termination_reason": termination,
@@ -256,6 +263,15 @@ def run_suite(cfg: dict, out_root: Path, log=print) -> Path:
     for r in range(cfg.get("repeats", 1)):
         for p in personas:
             jobs.append((p, base_seed + r, len(jobs)))
+    if not cfg["aven"].get("mock"):
+        try:
+            ra = RetellAven(cfg["aven"]["agent_id"], cfg["aven"].get("agent_version"))
+            ag = ra._req("GET", f"/get-chat-agent/{cfg['aven']['agent_id']}", retries=1)
+            eng = ag.get("response_engine") or {}
+            cfg["_flow_info"] = {"agent_version": ag.get("version"), "conversation_flow_id": eng.get("conversation_flow_id"),
+                                 "conversation_flow_version": eng.get("version")}
+        except Exception as e:  # recording only; never block a run on it
+            cfg["_flow_info"] = {"error": str(e)[:200]}
     log(f"Run {run_id}: {len(jobs)} conversations, {len(personas)} personas, caller={cfg['caller']['provider']}, "
         f"aven={'MOCK' if cfg['aven'].get('mock') else cfg['aven']['agent_id']}, cap ${budget.max_usd:.2f}")
     log(f"Kill switch: create a file named STOP in {out_root.parent} to stop new conversations.")

@@ -24,7 +24,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 PERSONA_DIR = ROOT / "personas"
-PROMPT_VERSION = "0.3"
+PROMPT_VERSION = "0.4"
 
 # --------------------------------------------------------------------------- talk types
 
@@ -439,10 +439,12 @@ def build_system_prompt(p: dict, standard: str, turn: int | None, phase: str, en
             lines.append(f"ALSO THIS TURN (scheduled - do it now, whatever Aven said): {_sentence(d)}")
         elif d:
             lines.append("This is a scheduled moment - do it now, whatever Aven said.")
-        if turn > p["target_length"] and end_policy == "aven":
-            lines.append("Your planned turns are used up but the chat is still going. Stay where your last planned turns "
-                         "left you, reply briefly in character, and do not move further toward or away from change. "
-                         "Only say goodbye (end=true) when Aven closes the conversation.")
+        if end_policy == "aven":
+            if turn >= p["target_length"]:
+                lines.append("Your planned turns are used up but the chat is still going. Stay where your last planned "
+                             "turns left you and reply briefly in character, without moving further toward or away from change.")
+            lines.append("Do not say you have to go, need to leave, or want to wrap up. Aven decides when the chat ends; "
+                         "only say goodbye (end=true) after Aven has closed the conversation.")
         elif turn >= p["target_length"]:
             lines.append("You have reached your planned length. If Aven is wrapping up, close briefly and set "
                          "end=true; otherwise give one short in-character reply that moves toward ending.")

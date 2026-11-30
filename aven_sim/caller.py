@@ -35,9 +35,12 @@ def _post(url, headers, body, retries=4):
 
 
 def parse_reply(text: str) -> tuple[str, bool]:
-    """Accept {"message":..,"end":..}; tolerate code fences or plain text."""
-    t = text.strip()
-    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t)
+    """Accept {"message":..,"end":..}; tolerate code fences, plain text and JSON cut off mid-message.
+
+    Never returns a JSON wrapper: if the reply can't be read, the message comes back empty so the
+    harness retries, rather than sending '{"message": ...' to Aven.
+    """
+    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", (text or "").strip())
     m = re.search(r"\{.*\}", t, re.S)
     if m:
         try:
@@ -45,19 +48,32 @@ def parse_reply(text: str) -> tuple[str, bool]:
             return str(obj.get("message", "")).strip(), bool(obj.get("end", False))
         except json.JSONDecodeError:
             pass
+    # cut off before the closing brace: recover the message text that did arrive
+    mm = re.search(r'"message"\s*:\s*"((?:[^"\\]|\\.)*)', t, re.S)
+    if mm:
+        try:
+            msg = json.loads('"' + mm.group(1).rstrip("\\") + '"')
+        except json.JSONDecodeError:
+            msg = mm.group(1)
+        end = bool(re.search(r'"end"\s*:\s*true', t))
+        return msg.strip(), end
+    if t.lstrip().startswith("{"):
+        return "", False
     return t.strip().strip('"'), False
 
 
 class LLMCaller:
     """history: list of {"role": "aven"|"caller", "text": str}"""
 
-    def __init__(self, provider: str, model: str, temperature: float = 0.7, seed: int | None = None,
-                 price_per_mtok=None, max_tokens: int = 300):
+    def __init__(self, provider: str, model: str, temperature: float | None = 0.7, seed: int | None = None,
+                 price_per_mtok=None, max_tokens: int = 1500):
         self.provider, self.model = provider.lower(), model
         self.temperature, self.seed, self.max_tokens = temperature, seed, max_tokens
         self.price = tuple(price_per_mtok or DEFAULT_PRICE)
         self.cost_usd = 0.0
         self.tokens = {"in": 0, "out": 0}
+        self.last_stop = None
+        self.retries = 0
         env = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY"}
         if self.provider not in env:
             raise ValueError(f"Unknown caller provider {provider!r}; use openai, anthropic, gemini or mock")
@@ -86,33 +102,56 @@ class LLMCaller:
                 merged[-1]["content"] += "\n" + m["content"]
             else:
                 merged.append(dict(m))
-        return parse_reply(getattr(self, f"_{self.provider}")(system, merged))
+        call = getattr(self, f"_{self.provider}")
+        budget = self.max_tokens
+        for attempt in range(3):
+            text, end = parse_reply(call(system, merged, budget))
+            cut_off = str(self.last_stop).lower() in ("max_tokens", "length", "max_tokens_reached")
+            if text and (not cut_off or attempt == 2):
+                return text, end
+            # empty, unreadable or cut off mid-sentence: the output limit ran out. Retry with more room.
+            self.retries += 1
+            budget = min(budget * 2, 8000)
+        raise CallerError(f"caller returned no usable message after 3 attempts (last stop reason: {self.last_stop})")
 
-    def _openai(self, system, msgs):
+    def _openai(self, system, msgs, max_tokens):
         body = {"model": self.model, "messages": [{"role": "system", "content": system}] + msgs,
-                "temperature": self.temperature, "max_tokens": self.max_tokens,
-                "response_format": {"type": "json_object"}}
+                "max_completion_tokens": max_tokens, "response_format": {"type": "json_object"}}
+        if self.temperature is not None:
+            body["temperature"] = self.temperature
         if self.seed is not None:
             body["seed"] = self.seed
         j = _post("https://api.openai.com/v1/chat/completions",
                   {"Authorization": f"Bearer {self.key}", "Content-Type": "application/json"}, body)
         u = j.get("usage", {})
         self._account(u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
-        return j["choices"][0]["message"]["content"]
+        self.last_stop = j["choices"][0].get("finish_reason")
+        return j["choices"][0]["message"].get("content") or ""
 
-    def _anthropic(self, system, msgs):
-        body = {"model": self.model, "system": system, "messages": msgs,
-                "temperature": self.temperature, "max_tokens": self.max_tokens}
-        j = _post("https://api.anthropic.com/v1/messages",
-                  {"x-api-key": self.key, "anthropic-version": "2023-06-01", "content-type": "application/json"}, body)
+    def _anthropic(self, system, msgs, max_tokens):
+        body = {"model": self.model, "system": system, "messages": msgs, "max_tokens": max_tokens}
+        if self.temperature is not None:
+            body["temperature"] = self.temperature
+        hdr = {"x-api-key": self.key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
+        try:
+            j = _post("https://api.anthropic.com/v1/messages", hdr, body)
+        except CallerError as e:
+            if "temperature" not in str(e) or "temperature" not in body:
+                raise
+            # some models reject a temperature setting: drop it for the rest of the run, and record that
+            self.temperature = None
+            body.pop("temperature")
+            j = _post("https://api.anthropic.com/v1/messages", hdr, body)
+        self.last_stop = j.get("stop_reason")
         u = j.get("usage", {})
         self._account(u.get("input_tokens", 0), u.get("output_tokens", 0))
         return "".join(b.get("text", "") for b in j.get("content", []) if b.get("type") == "text")
 
-    def _gemini(self, system, msgs):
+    def _gemini(self, system, msgs, max_tokens):
         contents = [{"role": "user" if m["role"] == "user" else "model", "parts": [{"text": m["content"]}]} for m in msgs]
-        gen = {"temperature": self.temperature, "maxOutputTokens": self.max_tokens,
-               "responseMimeType": "application/json"}
+        gen = {"maxOutputTokens": max_tokens, "responseMimeType": "application/json"}
+        if self.temperature is not None:
+            gen["temperature"] = self.temperature
         if self.seed is not None:
             gen["seed"] = self.seed
         body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": contents, "generationConfig": gen}
@@ -120,6 +159,7 @@ class LLMCaller:
                   {"x-goog-api-key": self.key, "Content-Type": "application/json"}, body)
         u = j.get("usageMetadata", {})
         self._account(u.get("promptTokenCount", 0), u.get("candidatesTokenCount", 0))
+        self.last_stop = j["candidates"][0].get("finishReason")
         parts = j["candidates"][0].get("content", {}).get("parts", [])
         return "".join(p.get("text", "") for p in parts)
 

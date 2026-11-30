@@ -110,3 +110,60 @@ def test_large_batch_guard():
     cfg["repeats"] = 5
     with pytest.raises(SystemExit):
         run_suite(cfg, ROOT / "runs_should_not_exist")
+
+
+def test_caller_retries_empty_and_cut_off_replies(monkeypatch):
+    """The 20 Nov run lost 7 personas to empty replies; P07's were cut off mid-JSON."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    replies = iter([
+        {"content": [], "stop_reason": "max_tokens", "usage": {"input_tokens": 10, "output_tokens": 300}},
+        {"content": [{"type": "text", "text": '{"message": "Ha, where do I even sta'}], "stop_reason": "max_tokens",
+         "usage": {"input_tokens": 10, "output_tokens": 600}},
+        {"content": [{"type": "text", "text": '{"message": "Ha, where do I even start.", "end": false}'}],
+         "stop_reason": "end_turn", "usage": {"input_tokens": 10, "output_tokens": 20}},
+    ])
+    budgets = []
+
+    def fake_post(url, headers, json, timeout):
+        budgets.append(json["max_tokens"])
+        return FakeResp(next(replies))
+
+    monkeypatch.setattr(C.requests, "post", fake_post)
+    c = C.LLMCaller("anthropic", "m", max_tokens=1500)
+    assert c.reply("S", [{"role": "aven", "text": "hi"}]) == ("Ha, where do I even start.", False)
+    assert budgets == [1500, 3000, 6000] and c.retries == 2
+
+
+def test_caller_drops_rejected_temperature(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    calls = []
+
+    def fake_post(url, headers, json, timeout):
+        calls.append(dict(json))
+        if "temperature" in json:
+            return FakeResp({"type": "error", "error": {"message": "`temperature` is deprecated for this model."}}, 400)
+        return FakeResp({"content": [{"type": "text", "text": '{"message": "ok", "end": false}'}],
+                         "stop_reason": "end_turn", "usage": {}})
+
+    monkeypatch.setattr(C.requests, "post", fake_post)
+    c = C.LLMCaller("anthropic", "m", temperature=0.7)
+    assert c.reply("S", [{"role": "aven", "text": "hi"}])[0] == "ok"
+    assert c.temperature is None and "temperature" not in calls[-1]
+
+
+def test_json_wrapper_never_reaches_aven():
+    assert C.parse_reply('{"message": ') == ("", False)
+    assert C.parse_reply('{"message": "cut off here') == ("cut off here", False)
+
+
+def test_flow_version_zero_is_kept():
+    from aven_sim.harness import _first_set
+    assert _first_set(None, 0, "latest") == 0
+
+
+def test_caller_told_not_to_leave():
+    from aven_sim import personas as P
+    std, _ = P.load_standard()
+    p = P.load_persona("P01")
+    for turn in (1, p["target_length"], p["target_length"] + 5):
+        assert "Do not say you have to go" in P.build_system_prompt(p, std, turn, "persona", "aven")
