@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aven Simulator</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand-block">
+        <img class="brand-logo" src="cco-logo.png"
+             alt="Center for Care Optimization">
+        <p class="brand-subtitle">Aven Simulator</p>
+      </div>
+
+    <nav aria-label="Main navigation">
+      <button class="nav-button active" data-page="library">
+        Persona Library
+      </button>
+      <button class="nav-button" data-page="setup">
+        Test Setup
+      </button>
+      <button class="nav-button" data-page="results">
+        Results
+      </button>
+    </nav>
+
+    <p class="sidebar-note">Conversation testing workspace</p>
+  </aside>
+
+  <main>
+    <section id="library" class="page">
+      <header>
+        <div>
+          <p class="eyebrow">YOUR WORKSPACE</p>
+          <h1>Persona Library</h1>
+          <p>Upload and explore caller profiles for Aven testing.</p>
+        </div>
+        <label class="button">
+          Upload Personas
+          <input id="persona-upload" type="file"
+                 accept=".json,application/json" multiple hidden>
+        </label>
+      </header>
+
+      <div class="notice">
+        Files stay in this browser tab until you refresh or close it.
+        JSON checks do not establish clinical approval.
+      </div>
+
+      <div id="drop-zone" class="drop-zone">
+        <span class="upload-icon" aria-hidden="true">↑</span>
+        <h2>Drop JSON files here</h2>
+        <p>Or use Upload Personas to browse your files.</p>
+        <small>Upload one or multiple .json files</small>
+      </div>
+
+      <p id="upload-status" role="status" aria-live="polite"></p>
+
+      <div class="library-grid">
+        <section class="card">
+          <div class="card-heading">
+            <h2>Your personas</h2>
+            <span id="persona-count" class="badge">0 files</span>
+          </div>
+          <label for="search">Search personas</label>
+          <input id="search" type="search" placeholder="Search ID, name, or filename">
+          <div id="persona-list" class="file-list"></div>
+        </section>
+
+        <section class="card" aria-label="Persona preview">
+          <div id="persona-preview" class="empty-state">
+            <h2>Your persona preview</h2>
+            <p>Upload a JSON file, then select it to view its details.</p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="setup" class="page" hidden>
+      <header>
+        <div>
+          <p class="eyebrow">CONFIGURE A RUN</p>
+          <h1>Test Setup</h1>
+          <p>Select personas and plan your conversation suite.</p>
+        </div>
+        <span class="badge warning">Harness not connected</span>
+      </header>
+
+      <div class="library-grid">
+        <section class="card">
+          <h2>Select personas</h2>
+          <p>Only readable JSON objects appear here.</p>
+          <div id="test-personas"></div>
+        </section>
+
+        <section class="card">
+          <h2>Run settings</h2>
+          <label for="runs">Conversations per persona</label>
+          <input id="runs" type="number" min="1" max="100" value="10">
+
+          <div class="total-box">
+            <span>Planned conversations</span>
+            <strong id="total-runs">0</strong>
+          </div>
+
+          <p id="selection-summary">0 personas selected</p>
+          <button class="button" disabled>Run Tests</button>
+          <p class="muted">
+            Live testing will become available after the harness is connected.
+            No API calls or charges are made by this version.
+          </p>
+        </section>
+      </div>
+    </section>
+
+    <section id="results" class="page" hidden>
+      <header>
+        <div>
+          <p class="eyebrow">EXPLORE CONVERSATIONS</p>
+          <h1>Results</h1>
+          <p>Import a transcript exported by your teammate’s harness.</p>
+        </div>
+        <label class="button">
+          Import Transcripts
+          <input id="transcript-upload" type="file" accept=".txt" multiple hidden>
+        </label>
+      </header>
+
+      <div class="notice">
+        Caller validity and Retell chat success are separate measures.
+        Imported statuses are displayed as reported.
+      </div>
+
+      <p id="transcript-status" role="status" aria-live="polite"></p>
+
+      <div class="library-grid">
+        <section class="card">
+          <h2>Imported conversations</h2>
+          <div id="transcript-list" class="file-list"></div>
+        </section>
+        <section class="card">
+          <div id="conversation-preview" class="empty-state">
+            <h2>No transcript selected</h2>
+            <p>Import a .txt transcript to view messages and run details.</p>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
