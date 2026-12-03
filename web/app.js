@@ -347,6 +347,85 @@ function showTranscript(item) {
     </details>
   `;
 }
+$("#run-mock").addEventListener("click", async () => {
+  const button = $("#run-mock");
+  button.disabled = true;
+
+  $("#mock-status").textContent = "Running the offline rehearsal…";
+  $("#mock-output").textContent = "";
+
+  try {
+    const response = await fetch("/api/mock-run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({})
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "The rehearsal failed.");
+    }
+
+    $("#mock-status").textContent =
+      "Offline rehearsal completed. Results saved in the runs folder.";
+
+    $("#mock-output").textContent = result.output;
+  } catch (error) {
+    $("#mock-status").textContent = `Could not run: ${error.message}`;
+  } finally {
+    button.disabled = false;
+  }
+});
+$("#load-latest-run").addEventListener("click", async () => {
+  const button = $("#load-latest-run");
+  button.disabled = true;
+  $("#transcript-status").textContent = "Loading saved conversations…";
+
+  try {
+    const response = await fetch("/api/latest-run");
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Could not load the run.");
+    }
+
+    let added = 0;
+    let skipped = 0;
+    const imported = [];
+
+    for (const file of result.transcripts) {
+      try {
+        const conversation = parseTranscript(file.text, file.filename);
+
+        if (transcripts.some((item) => item.id === conversation.id)) {
+          continue;
+        }
+
+        transcripts.push(conversation);
+        imported.push(conversation);
+        added++;
+      } catch {
+        skipped++;
+      }
+    }
+
+    renderTranscripts();
+
+    if (imported.length) {
+      showTranscript(imported[0]);
+    }
+
+    $("#transcript-status").textContent =
+      `Run ${result.run_id}: ${added} conversations added. ` +
+      `Previously loaded conversations were kept. ` +
+      (skipped ? `${skipped} files could not be read.` : "");
+  } catch (error) {
+    $("#transcript-status").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 
 renderLibrary();
 renderSetup();

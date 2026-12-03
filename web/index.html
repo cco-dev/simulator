@@ -107,10 +107,30 @@
           </div>
 
           <p id="selection-summary">0 personas selected</p>
-          <button class="button" disabled>Run Tests</button>
+          <hr>
+
+<h2>Offline connection check</h2>
+<p class="muted">
+  Runs all 20 bundled personas with scripted mock responses.
+  Your selections above do not affect this rehearsal.
+  No API keys or charges.
+</p>
+
+<button id="run-mock" class="button">
+  Run Offline Rehearsal
+</button>
+
+<p id="mock-status" role="status" aria-live="polite"></p>
+
+<details>
+  <summary>Rehearsal output</summary>
+  <pre id="mock-output">No rehearsal started yet.</pre>
+</details>
           <p class="muted">
-            Live testing will become available after the harness is connected.
-            No API calls or charges are made by this version.
+            <p class="muted">
+              Offline harness connected. Live AI testing is not configured.
+              No API calls or charges are made in offline mode.
+            </p>
           </p>
         </section>
       </div>
@@ -133,7 +153,10 @@
         Caller validity and Retell chat success are separate measures.
         Imported statuses are displayed as reported.
       </div>
-
+      <button id="load-latest-run" class="button">
+        Load Latest Saved Run
+      </button>
+      
       <p id="transcript-status" role="status" aria-live="polite"></p>
 
       <div class="library-grid">
