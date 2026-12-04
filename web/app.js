@@ -1,12 +1,11 @@
 const personas = [];
 const transcripts = [];
-const selected = new Set();
 
 let activePersona = null;
+let activeTranscript = null;
 
 const $ = (selector) => document.querySelector(selector);
 
-// Escape uploaded text before placing it in the page.
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;",
@@ -18,18 +17,63 @@ function escapeHTML(value) {
 }
 
 function readable(value) {
-  return typeof value === "object" && value !== null
-    ? JSON.stringify(value, null, 2)
-    : String(value ?? "");
+  if (value === null || value === undefined || value === "") {
+    return "Not specified";
+  }
+  if (Array.isArray(value)) {
+    return value.map(readable).join("\n");
+  }
+  if (typeof value === "object") {
+    return Object.entries(value)
+      .map(([key, entry]) => `${key.replaceAll("_", " ")}: ${readable(entry)}`)
+      .join("\n");
+  }
+  return String(value);
 }
 
 function field(label, value) {
   return `
     <div class="profile-field">
-      <strong>${escapeHTML(label)}</strong>
+      <strong>${escapeHTML(label.replaceAll("_", " "))}</strong>
       <p>${escapeHTML(readable(value))}</p>
     </div>
   `;
+}
+
+// Find common fields even when they are inside a nested object.
+function findValue(data, keys, depth = 0) {
+  if (!data || typeof data !== "object" || depth > 6) return null;
+
+  for (const key of keys) {
+    if (
+      Object.prototype.hasOwnProperty.call(data, key) &&
+      data[key] !== null &&
+      data[key] !== ""
+    ) {
+      return data[key];
+    }
+  }
+
+  for (const value of Object.values(data)) {
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      const result = findValue(value, keys, depth + 1);
+      if (result !== null) return result;
+    }
+  }
+
+  return null;
+}
+
+function profileInfo(item) {
+  const data = item.data || {};
+  return {
+    id: findValue(data, ["persona_id", "id"]) ||
+      item.filename.replace(/\.json$/i, ""),
+    name: findValue(data, ["first_name", "persona_name", "name"]) ||
+      "Caller profile",
+    focus: findValue(data, ["focus_area", "clinical_domain", "behavior", "domain"]),
+    readiness: findValue(data, ["readiness", "stage_of_change", "stage"])
+  };
 }
 
 function openPage(name) {
@@ -43,83 +87,108 @@ function openPage(name) {
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
-
-  if (name === "setup") renderSetup();
 }
 
 document.querySelectorAll(".nav-button").forEach((button) => {
   button.addEventListener("click", () => openPage(button.dataset.page));
 });
 
-// PERSONA UPLOADS
+// PERSONA LIBRARY
 
 async function importPersonas(files) {
   let added = 0;
+  let skipped = 0;
 
   for (const file of files) {
-    const item = {
-      key: crypto.randomUUID(),
-      filename: file.name,
-      data: null,
-      error: ""
-    };
+    let raw = "";
 
     try {
-      if (!file.name.toLowerCase().endsWith(".json")) {
-        throw new Error("Please choose a .json file.");
+      raw = await file.text();
+
+      if (personas.some((item) =>
+        item.filename === file.name && item.raw === raw
+      )) {
+        skipped++;
+        continue;
       }
 
-      const data = JSON.parse(await file.text());
+      const item = {
+        key: crypto.randomUUID(),
+        filename: file.name,
+        raw,
+        data: null,
+        error: ""
+      };
 
-      if (!data || typeof data !== "object" || Array.isArray(data)) {
-        throw new Error("Expected one persona as a JSON object.");
+      try {
+        if (!file.name.toLowerCase().endsWith(".json")) {
+          throw new Error("Choose a .json file.");
+        }
+
+        const data = JSON.parse(raw);
+
+        if (!data || typeof data !== "object" || Array.isArray(data)) {
+          throw new Error("Expected one persona as a JSON object.");
+        }
+
+        item.data = data;
+      } catch (error) {
+        item.error = error.message;
       }
 
-      item.data = data;
+      personas.push(item);
       added++;
-    } catch (error) {
-      item.error = error.message;
-    }
 
-    personas.push(item);
-    if (!activePersona && item.data) activePersona = item.key;
+      if (!activePersona) activePersona = item.key;
+    } catch {
+      $("#upload-status").textContent = `Could not read ${file.name}.`;
+    }
   }
 
   $("#upload-status").textContent =
-    `${added} readable persona file(s) added. Full schema validation is not connected.`;
+    `${added} file(s) added. ${skipped ? `${skipped} duplicate(s) skipped. ` : ""}` +
+    "Full schema validation is not connected.";
 
   renderLibrary();
-  renderSetup();
-}
-
-function personaLabel(item) {
-  const data = item.data || {};
-  const id = data.persona_id || data.id || "";
-  const name = data.first_name || data.name || data.persona_name || "";
-  return [id, name].filter(Boolean).join(" · ") || item.filename;
 }
 
 function renderLibrary() {
   const search = $("#search").value.toLowerCase();
 
+  const visible = personas.filter((item) => {
+    const info = profileInfo(item);
+    return `${info.id} ${info.name} ${item.filename}`
+      .toLowerCase().includes(search);
+  });
+
   $("#persona-count").textContent = `${personas.length} files`;
 
-  const visible = personas.filter((item) =>
-    `${personaLabel(item)} ${item.filename}`.toLowerCase().includes(search)
-  );
-
   $("#persona-list").innerHTML = visible.length
-    ? visible.map((item) => `
-      <button class="file-button ${item.key === activePersona ? "selected" : ""}"
-              data-key="${item.key}">
-        <strong>${escapeHTML(personaLabel(item))}</strong>
-        <small>${escapeHTML(item.filename)}</small>
-        <small class="${item.error ? "error" : ""}">
-          ${item.error ? "Needs attention" : "Readable JSON · Schema not checked"}
-        </small>
-      </button>
-    `).join("")
-    : `<p class="muted">No personas to display.</p>`;
+    ? visible.map((item) => {
+      const info = profileInfo(item);
+      const initials = String(info.name).split(/\s+/)
+        .slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+
+      return `
+        <button class="persona-card ${item.key === activePersona ? "selected" : ""}"
+                data-key="${item.key}"
+                aria-pressed="${item.key === activePersona}">
+          <div class="avatar">${escapeHTML(initials)}</div>
+          <strong>${escapeHTML(info.name)}</strong>
+          <small>${escapeHTML(info.id)} · ${escapeHTML(item.filename)}</small>
+          <span class="badge ${item.error ? "warning" : "neutral"}">
+            ${item.error ? "Needs attention" : "Readable JSON"}
+          </span>
+          <div class="tags">
+            ${typeof info.focus === "string"
+              ? `<span class="badge">${escapeHTML(info.focus)}</span>` : ""}
+            ${typeof info.readiness === "string"
+              ? `<span class="badge neutral">${escapeHTML(info.readiness)}</span>` : ""}
+          </div>
+        </button>
+      `;
+    }).join("")
+    : `<p class="muted">${personas.length ? "No matching profiles." : "Your uploaded profiles will appear here."}</p>`;
 
   $("#persona-list").querySelectorAll("button").forEach((button) => {
     button.addEventListener("click", () => {
@@ -128,35 +197,85 @@ function renderLibrary() {
     });
   });
 
-  const item = personas.find((persona) => persona.key === activePersona);
-  if (!item) return;
+  const item = personas.find((entry) => entry.key === activePersona);
+  if (item) renderProfile(item);
+}
 
+function renderProfile(item) {
   if (item.error) {
-    $("#persona-preview").innerHTML =
-      `<h2>${escapeHTML(item.filename)}</h2>
-       <p class="error">${escapeHTML(item.error)}</p>`;
+    $("#persona-preview").innerHTML = `
+      <span class="badge warning">Needs attention</span>
+      <h2 style="margin-top:15px">${escapeHTML(item.filename)}</h2>
+      <p>${escapeHTML(item.error)}</p>
+      <p class="muted">Correct the source file and upload the revised version.</p>
+    `;
     return;
   }
 
-  $("#persona-preview").classList.remove("empty-state");
+  const info = profileInfo(item);
+  const groups = {
+    overview: [],
+    behavior: [],
+    plan: [],
+    outcome: []
+  };
+
+  for (const [key, value] of Object.entries(item.data)) {
+    const entry = field(key, value);
+
+    if (/ground_truth|outcome|end_state|commitment_allowed/i.test(key)) {
+      groups.outcome.push(entry);
+    } else if (/turn|disruptor|reversal|phase/i.test(key)) {
+      groups.plan.push(entry);
+    } else if (/style|vocab|verbosity|prohibit|behavior|ambivalence|instruction|stress/i.test(key)) {
+      groups.behavior.push(entry);
+    } else {
+      groups.overview.push(entry);
+    }
+  }
+
+  const group = (title, entries, expanded = false) => entries.length
+    ? `<details ${expanded ? "open" : ""}>
+         <summary>${title}</summary>${entries.join("")}
+       </details>`
+    : "";
+
   $("#persona-preview").innerHTML = `
-    <h2>${escapeHTML(personaLabel(item))}</h2>
+    <div class="profile-heading">
+      <div class="avatar">${escapeHTML(String(info.name).charAt(0).toUpperCase())}</div>
+      <div>
+        <h2>${escapeHTML(info.name)}</h2>
+        <p>${escapeHTML(info.id)}</p>
+      </div>
+    </div>
+
     <span class="badge warning">Clinical approval not verified</span>
-    ${Object.entries(item.data).map(([key, value]) =>
-      field(key.replaceAll("_", " "), value)
-    ).join("")}
-    <button id="select-persona" class="button" style="margin-top:20px">
-      Select for testing
-    </button>
+    <p class="muted">Grouped view of uploaded fields. Original JSON is preserved below.</p>
+
+    ${group("Overview", groups.overview, true)}
+    ${group("Caller Behavior", groups.behavior)}
+    ${group("Turn Plan", groups.plan)}
+    ${group("Expected Outcome", groups.outcome)}
+
     <details>
       <summary>Original JSON</summary>
       <pre>${escapeHTML(JSON.stringify(item.data, null, 2))}</pre>
     </details>
+
+    <button id="download-persona" class="button secondary" style="margin-top:20px">
+      Download JSON
+    </button>
   `;
 
-  $("#select-persona").addEventListener("click", () => {
-    selected.add(item.key);
-    openPage("setup");
+  $("#download-persona").addEventListener("click", () => {
+    const url = URL.createObjectURL(
+      new Blob([item.raw], { type: "application/json" })
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = item.filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 }
 
@@ -186,56 +305,79 @@ dropZone.addEventListener("drop", async (event) => {
   await importPersonas(event.dataTransfer.files);
 });
 
-// TEST SETUP
+// SERVER REQUESTS
 
-function updateTotal() {
-  const input = $("#runs");
-  const valid = input.validity.valid && input.value !== "";
-  $("#total-runs").textContent = valid
-    ? selected.size * Number(input.value)
-    : "—";
-  $("#selection-summary").textContent =
-    `${selected.size} personas selected${valid ? "" : " · Enter 1–100 conversations"}`;
+async function requestJSON(url, options) {
+  const response = await fetch(url, options);
+  const type = response.headers.get("content-type") || "";
+
+  if (!type.includes("application/json")) {
+    throw new Error(
+      "The Python backend is unavailable at this address. Use the Render app or local Python server."
+    );
+  }
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || "The request could not be completed.");
+  }
+
+  return data;
 }
 
-function renderSetup() {
-  const validPersonas = personas.filter((item) => item.data);
+// DEMO SUITE
 
-  $("#test-personas").innerHTML = validPersonas.length
-    ? validPersonas.map((item) => `
-      <label class="check-row">
-        <input type="checkbox" data-key="${item.key}"
-               ${selected.has(item.key) ? "checked" : ""}>
-        <span>${escapeHTML(personaLabel(item))}</span>
-      </label>
-    `).join("")
-    : `<p class="muted">Upload a persona in the library first.</p>`;
+$("#run-mock").addEventListener("click", async () => {
+  const button = $("#run-mock");
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  button.innerHTML = `<span class="spinner" aria-hidden="true"></span> Running Demo…`;
 
-  $("#test-personas").querySelectorAll("input").forEach((checkbox) => {
-    checkbox.addEventListener("change", () => {
-      if (checkbox.checked) selected.add(checkbox.dataset.key);
-      else selected.delete(checkbox.dataset.key);
-      updateTotal();
+  $("#mock-status").textContent =
+    "Running 20 scripted conversations. This may take a moment.";
+  $("#mock-output").textContent = "";
+  $("#open-results").hidden = true;
+
+  try {
+    const result = await requestJSON("/api/mock-run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({})
     });
-  });
 
-  updateTotal();
-}
+    $("#mock-status").textContent =
+      "Demo complete. Open Results and load the latest saved run.";
+    $("#mock-output").textContent = result.output || result.message;
+    $("#open-results").hidden = false;
+  } catch (error) {
+    $("#mock-status").textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    button.innerHTML = `<span aria-hidden="true">▷</span> Run Demo Suite`;
+  }
+});
 
-$("#runs").addEventListener("input", updateTotal);
+$("#open-results").addEventListener("click", () => {
+  openPage("results");
+  loadLatestRun();
+});
 
-// TRANSCRIPT IMPORT
-// Supports the text export structure supplied by your teammate.
+// TRANSCRIPTS
 
 function parseTranscript(text, filename) {
   const normalized = text.replace(/\r\n?/g, "\n");
 
-  if (!normalized.includes("TRANSCRIPT") ||
-      !normalized.includes("CONVERSATION DETAILS")) {
-    throw new Error("This file does not match the supplied harness transcript format.");
+  if (
+    !normalized.includes("TRANSCRIPT") ||
+    !normalized.includes("CONVERSATION DETAILS")
+  ) {
+    throw new Error("File does not match the supported harness transcript format.");
   }
 
-  const capture = (pattern) => normalized.match(pattern)?.[1]?.trim() || "Not reported";
+  const capture = (pattern) =>
+    normalized.match(pattern)?.[1]?.trim() || "Not reported";
 
   const section = normalized.split(/^TRANSCRIPT\s*$/m)[1] || "";
   const body = section.split(/^POST-CHAT ANALYSIS.*$/m)[0];
@@ -256,10 +398,12 @@ function parseTranscript(text, filename) {
       continue;
     }
 
-    // Technical trace lines remain available in the original text.
     if (/^\s*\[/.test(line) || /^={3,}\s*$/.test(line)) continue;
     if (current) current.lines.push(line);
   }
+
+  const caller = capture(/^Caller: (.+)$/m);
+  const costText = capture(/Cost:\s*(\$[\d.]+)/);
 
   return {
     key: crypto.randomUUID(),
@@ -267,11 +411,13 @@ function parseTranscript(text, filename) {
     raw: text,
     id: capture(/^SIMULATED TEXT TEST - (.+)$/m),
     persona: capture(/^Persona: (.+)$/m),
-    disposition: capture(/^Disposition: (\S+)/m),
+    disposition: capture(/^Disposition:\s*(\S+)/m),
     termination: capture(/^Termination: (.*?)\s+Caller turns:/m),
     turns: capture(/Caller turns:\s*(\d+)/),
-    cost: capture(/Cost:\s*(\$[\d.]+)/),
+    costText,
+    cost: costText.startsWith("$") ? Number(costText.slice(1)) : null,
     chatSuccess: capture(/^chat_successful:\s*(.+)$/m),
+    mock: /\bmock\b/i.test(caller),
     messages: messages.map((message) => ({
       ...message,
       text: message.lines.join("\n").trim()
@@ -279,59 +425,124 @@ function parseTranscript(text, filename) {
   };
 }
 
-$("#transcript-upload").addEventListener("change", async (event) => {
-  const errors = [];
-  let added = 0;
+function addTranscript(text, filename) {
+  const item = parseTranscript(text, filename);
+  if (transcripts.some((existing) => existing.id === item.id)) return null;
+  transcripts.push(item);
+  return item;
+}
 
-  for (const file of event.target.files) {
-    try {
-      transcripts.push(parseTranscript(await file.text(), file.name));
-      added++;
-    } catch (error) {
-      errors.push(`${file.name}: ${error.message}`);
-    }
-  }
+function dispositionBadge(status) {
+  const lower = status.toLowerCase();
+  const style = lower.includes("reject") ? "error"
+    : lower.includes("flag") ? "warning"
+    : lower === "provisional_pass" ? "" : "neutral";
 
-  $("#transcript-status").textContent =
-    `${added} transcript(s) imported. ${errors.join(" ")}`;
+  const label = status === "provisional_pass"
+    ? "Provisional pass"
+    : status.replaceAll("_", " ");
 
-  renderTranscripts();
-  if (added) showTranscript(transcripts.at(-1));
-  event.target.value = "";
-});
+  return `<span class="badge ${style}">${escapeHTML(label)}</span>`;
+}
+
+function renderStats() {
+  const passes = transcripts.filter((item) =>
+    item.disposition === "provisional_pass").length;
+  const flags = transcripts.filter((item) =>
+    /flag/i.test(item.disposition)).length;
+  const rejects = transcripts.filter((item) =>
+    /reject/i.test(item.disposition)).length;
+
+  const known = transcripts.filter((item) => item.cost !== null);
+  const cost = known.reduce((sum, item) => sum + item.cost, 0);
+
+  const stats = [
+    [transcripts.length, "Loaded conversations"],
+    [passes, "Provisional passes"],
+    [flags, "Flagged"],
+    [rejects, "Rejected"],
+    [known.length ? `$${cost.toFixed(2)}` : "—", "Reported API cost"]
+  ];
+
+  $("#result-stats").innerHTML = stats.map(([value, label]) => `
+    <div class="stat">
+      <strong>${escapeHTML(value)}</strong>
+      <span>${escapeHTML(label)}</span>
+    </div>
+  `).join("");
+
+  const allMock = transcripts.length && transcripts.every((item) => item.mock);
+
+  $("#cost-note").textContent = allMock
+    ? "Mock runs · No paid API calls. Hosting costs are excluded."
+    : "Totals cover all unique loaded transcripts, not the entire test corpus. " +
+      "API costs are reported by the harness, exclude hosting, and are not verified billing totals." +
+      (known.length < transcripts.length
+        ? ` Cost is missing for ${transcripts.length - known.length} conversation(s).`
+        : "");
+}
 
 function renderTranscripts() {
-  $("#transcript-list").innerHTML = transcripts.length
-    ? transcripts.map((item) => `
-      <button class="file-button" data-key="${item.key}">
-        <strong>${escapeHTML(item.persona)}</strong>
+  renderStats();
+
+  const filter = $("#result-filter").value;
+  const visible = transcripts.filter((item) =>
+    filter === "all" ||
+    (filter === "provisional_pass"
+      ? item.disposition === filter
+      : item.disposition.toLowerCase().includes(filter))
+  );
+
+  $("#transcript-list").innerHTML = visible.length
+    ? visible.map((item) => `
+      <button class="file-button ${item.key === activeTranscript ? "selected" : ""}"
+              data-key="${item.key}">
+        <strong>${escapeHTML(item.persona.split(" spec ")[0])}</strong>
         <small>${escapeHTML(item.id)}</small>
-        <small>${escapeHTML(item.disposition)}</small>
+        ${dispositionBadge(item.disposition)}
+        <small>${escapeHTML(item.turns)} reported caller turns · ${item.mock ? "Mock" : "Imported AI test"}</small>
       </button>
     `).join("")
-    : `<p class="muted">No transcripts imported yet.</p>`;
+    : `<p class="muted">${transcripts.length ? "No conversations match this filter." : "Load a run or import .txt transcripts to begin."}</p>`;
 
   $("#transcript-list").querySelectorAll("button").forEach((button) => {
     button.addEventListener("click", () => {
       showTranscript(transcripts.find((item) => item.key === button.dataset.key));
+      renderTranscripts();
     });
   });
 }
 
 function showTranscript(item) {
-  $("#conversation-preview").classList.remove("empty-state");
+  activeTranscript = item.key;
+
   $("#conversation-preview").innerHTML = `
-    <h2>${escapeHTML(item.persona)}</h2>
+    <span class="eyebrow">${item.mock ? "SCRIPTED MOCK CONVERSATION" : "SYNTHETIC AI CONVERSATION"}</span>
+    <h2 style="margin-top:10px">${escapeHTML(item.persona.split(" spec ")[0])}</h2>
     <p class="muted">${escapeHTML(item.id)}</p>
-    <div class="notice">Synthetic conversation · Imported harness export</div>
-    ${field("Caller validity — as reported", item.disposition)}
-    ${field("Retell chat success — as reported", item.chatSuccess)}
-    ${field("Termination", item.termination)}
-    ${field("Reported caller turns", item.turns)}
-    ${field("Reported cost", item.cost)}
-    <p class="muted">
-      A provisional pass does not mean clinical approval or completed judge checks.
-    </p>
+
+    <div class="conversation-metrics">
+      ${dispositionBadge(item.disposition)}
+      <span class="badge neutral">${escapeHTML(item.turns)} reported caller turns</span>
+      <span class="badge neutral">${escapeHTML(item.costText)} reported API cost</span>
+    </div>
+
+    ${item.mock
+      ? `<div class="notice">Scripted mock run · No paid API calls. These results demonstrate the workflow.</div>`
+      : ""}
+
+    <details>
+      <summary>Evaluation and run details</summary>
+      ${field("Caller validity — as reported", item.disposition)}
+      ${field("Retell chat success — as reported", item.chatSuccess)}
+      ${field("Termination", item.termination)}
+      ${field("Reported API cost — excludes hosting", item.costText)}
+      <p class="muted">
+        Provisional checks do not establish clinical approval or complete judge evaluation.
+        Reported caller turns may include opening and intake messages.
+      </p>
+    </details>
+
     <div class="messages">
       ${item.messages.map((message) => `
         <article class="message ${message.role === "Caller" ? "caller" : ""}">
@@ -341,92 +552,81 @@ function showTranscript(item) {
         </article>
       `).join("")}
     </div>
+
     <details>
       <summary>Original transcript and technical trace</summary>
       <pre>${escapeHTML(item.raw)}</pre>
     </details>
   `;
 }
-$("#run-mock").addEventListener("click", async () => {
-  const button = $("#run-mock");
-  button.disabled = true;
 
-  $("#mock-status").textContent = "Running the offline rehearsal…";
-  $("#mock-output").textContent = "";
+$("#transcript-upload").addEventListener("change", async (event) => {
+  let added = 0;
+  const errors = [];
+  let first = null;
 
-  try {
-    const response = await fetch("/api/mock-run", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({})
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      throw new Error(result.error || "The rehearsal failed.");
+  for (const file of event.target.files) {
+    try {
+      const item = addTranscript(await file.text(), file.name);
+      if (item) {
+        added++;
+        first ||= item;
+      }
+    } catch (error) {
+      errors.push(`${file.name}: ${error.message}`);
     }
-
-    $("#mock-status").textContent =
-      "Offline rehearsal completed. Results saved in the runs folder.";
-
-    $("#mock-output").textContent = result.output;
-  } catch (error) {
-    $("#mock-status").textContent = `Could not run: ${error.message}`;
-  } finally {
-    button.disabled = false;
   }
+
+  if (first) showTranscript(first);
+  renderTranscripts();
+
+  $("#transcript-status").textContent =
+    `${added} conversation(s) added. Duplicates skipped. ${errors.join(" ")}`;
+
+  event.target.value = "";
 });
-$("#load-latest-run").addEventListener("click", async () => {
+
+async function loadLatestRun() {
   const button = $("#load-latest-run");
   button.disabled = true;
-  $("#transcript-status").textContent = "Loading saved conversations…";
+  button.textContent = "Loading…";
+  $("#transcript-status").textContent = "Reading the latest saved run…";
 
   try {
-    const response = await fetch("/api/latest-run");
-    const result = await response.json();
-
-    if (!response.ok) {
-      throw new Error(result.error || "Could not load the run.");
-    }
+    const result = await requestJSON("/api/latest-run");
 
     let added = 0;
-    let skipped = 0;
-    const imported = [];
+    let failed = 0;
+    let first = null;
 
     for (const file of result.transcripts) {
       try {
-        const conversation = parseTranscript(file.text, file.filename);
-
-        if (transcripts.some((item) => item.id === conversation.id)) {
-          continue;
+        const item = addTranscript(file.text, file.filename);
+        if (item) {
+          added++;
+          first ||= item;
         }
-
-        transcripts.push(conversation);
-        imported.push(conversation);
-        added++;
       } catch {
-        skipped++;
+        failed++;
       }
     }
 
+    if (first) showTranscript(first);
     renderTranscripts();
 
-    if (imported.length) {
-      showTranscript(imported[0]);
-    }
-
     $("#transcript-status").textContent =
-      `Run ${result.run_id}: ${added} conversations added. ` +
-      `Previously loaded conversations were kept. ` +
-      (skipped ? `${skipped} files could not be read.` : "");
+      `Run ${result.run_id}: ${added} conversation(s) added. Duplicates skipped.` +
+      (failed ? ` ${failed} file(s) could not be read.` : "");
   } catch (error) {
     $("#transcript-status").textContent = error.message;
   } finally {
     button.disabled = false;
+    button.textContent = "Load Latest Run";
   }
-});
+}
+
+$("#load-latest-run").addEventListener("click", loadLatestRun);
+$("#result-filter").addEventListener("change", renderTranscripts);
 
 renderLibrary();
-renderSetup();
 renderTranscripts();
