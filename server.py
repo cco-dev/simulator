@@ -1,116 +1,150 @@
 import json
+import os
 import subprocess
 import sys
 import threading
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import time
 from pathlib import Path
+from urllib.parse import urlsplit
+
+from flask import Flask, jsonify, request, send_from_directory
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
-LOCK = threading.Lock()
+
+app = Flask(__name__, static_folder=None)
+app.config["MAX_CONTENT_LENGTH"] = 4096
+
+run_lock = threading.Lock()
+last_started = 0.0
 
 
-class Handler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(WEB), **kwargs)
+@app.get("/")
+def homepage():
+    return send_from_directory(WEB, "index.html")
 
-    def send_json(self, status, data):
-        body = json.dumps(data).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-    def do_GET(self):
-        if self.path != "/api/latest-run":
-            return super().do_GET()
 
-        runs_folder = ROOT / "runs"
-        completed = (
-            list(runs_folder.glob("*/run.json"))
-            if runs_folder.exists()
-            else []
+@app.get("/<path:filename>")
+def website_file(filename):
+    # Serve website assets only—not harness source or run files.
+    return send_from_directory(WEB, filename)
+
+
+@app.get("/api/health")
+def health():
+    return jsonify(status="ok", mode="mock")
+
+
+@app.post("/api/mock-run")
+def mock_run():
+    global last_started
+
+    # Only accept requests sent from this website.
+    origin = urlsplit(request.headers.get("Origin", ""))
+    if (
+        origin.scheme not in ("http", "https")
+        or origin.netloc != request.host
+    ):
+        return jsonify(error="Open the website on its hosted address."), 403
+
+    if not request.is_json:
+        return jsonify(error="Expected a JSON request."), 415
+
+    if not run_lock.acquire(blocking=False):
+        return jsonify(error="A rehearsal is already running. Try again shortly."), 409
+
+    try:
+        if time.monotonic() - last_started < 30:
+            return jsonify(
+                error="Please wait 30 seconds between rehearsals."
+            ), 429
+
+        last_started = time.monotonic()
+
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "aven_sim",
+                "run",
+                "suites/mock.yaml",
+                "--mock"
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=180
         )
 
-        if not completed:
-            self.send_json(404, {
-                "error": "No completed runs found. Run an offline rehearsal first."
-            })
-            return
-
-        latest = max(completed, key=lambda path: path.stat().st_mtime)
-        run_folder = latest.parent
-
-        try:
-            transcript_files = sorted(
-                (run_folder / "transcripts").glob("*.txt")
+        if result.returncode != 0:
+            app.logger.error(
+                "Mock rehearsal failed:\n%s\n%s",
+                result.stdout,
+                result.stderr
             )
+            return jsonify(
+                error="The rehearsal failed. Check the Render logs."
+            ), 500
 
-            self.send_json(200, {
-                "run_id": run_folder.name,
-                "transcripts": [
-                    {
-                        "filename": path.name,
-                        "text": path.read_text(encoding="utf-8")
-                    }
-                    for path in transcript_files
-                ]
-            })
-        except Exception as error:
-            self.send_json(500, {"error": str(error)})
-            
-    def do_POST(self):
-        if self.path != "/api/mock-run":
-            self.send_json(404, {"error": "Unknown endpoint"})
-            return
+        return jsonify(
+            message="Offline rehearsal completed.",
+            output=result.stdout
+        )
 
-        # Accept requests only from this local website.
-        if self.headers.get("Origin") != "http://127.0.0.1:8000":
-            self.send_json(403, {"error": "Open the local website URL."})
-            return
+    except subprocess.TimeoutExpired:
+        return jsonify(
+            error="The rehearsal timed out. Please try again later."
+        ), 504
 
-        if self.headers.get("Content-Type") != "application/json":
-            self.send_json(415, {"error": "Expected application/json"})
-            return
+    except Exception:
+        app.logger.exception("Could not start mock rehearsal")
+        return jsonify(
+            error="Could not start the rehearsal. Check the server logs."
+        ), 500
 
-        if not LOCK.acquire(blocking=False):
-            self.send_json(409, {"error": "A rehearsal is already running."})
-            return
+    finally:
+        run_lock.release()
 
-        try:
-            result = subprocess.run(
-                [
-                    sys.executable, "-m", "aven_sim",
-                    "run", "suites/mock.yaml"
-                ],
-                cwd=ROOT,
-                capture_output=True,
-                text=True,
-                timeout=180
-            )
 
-            if result.returncode:
-                self.send_json(500, {
-                    "error": result.stderr or result.stdout
-                })
-                return
+@app.get("/api/latest-run")
+def latest_run():
+    runs_folder = ROOT / "runs"
+    completed = (
+        list(runs_folder.glob("*/run.json"))
+        if runs_folder.exists()
+        else []
+    )
 
-            self.send_json(200, {
-                "message": "Offline rehearsal completed.",
-                "output": result.stdout
-            })
+    if not completed:
+        return jsonify(
+            error="No saved runs found. Run a rehearsal first."
+        ), 404
 
-        except subprocess.TimeoutExpired:
-            self.send_json(504, {
-                "error": "Rehearsal timed out. Check the terminal and runs folder."
-            })
-        except Exception as error:
-            self.send_json(500, {"error": str(error)})
-        finally:
-            LOCK.release()
+    latest = max(completed, key=lambda path: path.stat().st_mtime)
+    run_folder = latest.parent
+
+    try:
+        files = sorted((run_folder / "transcripts").glob("*.txt"))
+
+        return jsonify(
+            run_id=run_folder.name,
+            transcripts=[
+                {
+                    "filename": path.name,
+                    "text": path.read_text(encoding="utf-8")
+                }
+                for path in files
+            ]
+        )
+
+    except Exception:
+        app.logger.exception("Could not load saved results")
+        return jsonify(error="Could not load saved results."), 500
 
 
 if __name__ == "__main__":
-    print("Open http://127.0.0.1:8000")
-    print("Offline mock testing only. Press Control+C to stop.")
-    ThreadingHTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
+    app.run(
+        host="127.0.0.1",
+        port=int(os.environ.get("PORT", "8000")),
+        debug=False
+    )
