@@ -3,187 +3,325 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aven Simulator</title>
+  <title>Aven Simulator | CCO</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-  <aside class="sidebar">
-    <div class="brand-block">
-      <img src="cco-logo.png" alt="Center for Care Optimization">
-      <strong>Aven Simulator</strong>
-      <span class="sidebar-badge">Demo workspace</span>
+  <div class="site-shell">
+
+    <div class="masthead">
+      <a class="brand" href="#library" aria-label="Aven Simulator home">
+        <span class="logo-wrap">
+          <img src="cco-logo.png" alt="">
+        </span>
+        <span class="organization">CENTER FOR<br>CARE OPTIMIZATION</span>
+        <span class="brand-divider"></span>
+        <span class="product-name">Aven Simulator</span>
+      </a>
+
+      <nav aria-label="Main navigation">
+        <button class="nav-button active" data-page="library"
+                aria-current="page">Persona Library</button>
+        <button class="nav-button" data-page="demo">Demo Suite</button>
+        <button class="nav-button" data-page="results">Results</button>
+      </nav>
+
+      <span class="mode-badge">Scripted demo</span>
     </div>
 
-    <nav aria-label="Main navigation">
-      <button class="nav-button active" data-page="library">
-        <span aria-hidden="true">▦</span> Persona Library
-      </button>
-      <button class="nav-button" data-page="demo">
-        <span aria-hidden="true">▷</span> Demo Suite
-      </button>
-      <button class="nav-button" data-page="results">
-        <span aria-hidden="true">▤</span> Results
-      </button>
-    </nav>
-
-    <div class="sidebar-footer">
-      <strong>Explore. Simulate. Review.</strong>
-      <p>Synthetic conversations for testing and learning.</p>
-    </div>
-  </aside>
-
-  <main>
-    <section id="library" class="page">
-      <header>
-        <div>
-          <p class="eyebrow">01 / EXPLORE YOUR CALLERS</p>
-          <h1>Every conversation<br>starts with a persona.</h1>
-          <p class="intro">Upload caller profiles and explore what makes each one distinct.</p>
-        </div>
-        <label class="button upload-label">
-          <span aria-hidden="true">＋</span> Upload Personas
-          <input id="persona-upload" type="file"
-                 accept=".json,application/json" multiple hidden>
-        </label>
-      </header>
-
-      <div class="info-strip">
-        <span class="status-dot"></span>
-        Browser-session uploads · JSON readability checks · Clinical approval not verified
-      </div>
-
-      <div id="drop-zone" class="drop-zone">
-        <div class="upload-symbol" aria-hidden="true">↑</div>
-        <h2>Bring your personas into focus</h2>
-        <p>Drop one or more JSON files here, or use Upload Personas.</p>
-        <small>Files stay in this tab and clear when you refresh.</small>
-      </div>
-
-      <p id="upload-status" class="feedback" role="status" aria-live="polite"></p>
-
-      <div class="section-heading">
-        <h2>Your library <span id="persona-count" class="badge">0 files</span></h2>
-        <label class="search-label">
-          <span class="sr-only">Search personas</span>
-          <input id="search" type="search" placeholder="Search profiles…">
-        </label>
-      </div>
-
-      <div class="library-layout">
-        <div id="persona-list" class="persona-grid"></div>
-        <section id="persona-preview" class="card preview">
-          <div class="empty-state">
-            <div class="empty-orbit" aria-hidden="true">◎</div>
-            <h2>Meet your next caller</h2>
-            <p>Upload a persona and choose its card to explore the profile.</p>
+    <main>
+      <!-- PERSONA LIBRARY -->
+      <section id="library" class="page">
+        <header class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">THE AVEN SIMULATION WORKSPACE</p>
+            <h1>Different callers.<br>Deeper understanding.</h1>
+            <p class="intro">
+              Explore caller profiles, rehearse the workflow,
+              and review every exchange.
+            </p>
           </div>
-        </section>
-      </div>
-    </section>
+          <div class="hero-rings" aria-hidden="true"></div>
+        </header>
 
-    <section id="demo" class="page" hidden>
-      <header>
-        <div>
-          <p class="eyebrow">02 / SEE THE WORKFLOW</p>
-          <h1>A small rehearsal.<br>A complete workflow.</h1>
-          <p class="intro">Try the connection between the website, harness, and results viewer.</p>
-        </div>
-        <span class="badge">Scripted demo</span>
-      </header>
-
-      <section class="card demo-card">
-        <div>
-          <span class="eyebrow">FIXED DEMONSTRATION SUITE</span>
-          <h2>Watch the simulator at work</h2>
-          <p class="intro">
-            Runs one conversation for each of the 20 bundled personas,
-            using scripted caller and Aven responses.
-          </p>
+        <div class="journey" aria-label="Workflow overview">
+          <div class="journey-step current">
+            <span>01</span> Explore personas
+          </div>
+          <div class="journey-step">
+            <span>02</span> Run a demo
+          </div>
+          <div class="journey-step">
+            <span>03</span> Review conversations
+          </div>
         </div>
 
-        <div class="demo-facts">
-          <div><strong>20</strong><span>Bundled personas</span></div>
-          <div><strong>20</strong><span>Conversations</span></div>
-          <div><strong>$0</strong><span>Paid API cost</span></div>
-        </div>
+        <div class="workspace">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">YOUR CALLER COLLECTION</p>
+              <h2>Your persona library</h2>
+              <p class="muted">
+                Upload structured caller profiles to explore their behaviors.
+              </p>
+            </div>
+            <label class="button upload-label">
+              Upload Personas <span aria-hidden="true">↗</span>
+              <input id="persona-upload" type="file"
+                     accept=".json,application/json" multiple hidden>
+            </label>
+          </div>
 
-        <div class="notice">
-          Uploaded profiles do not change this demo.
-          Scripted responses test the workflow, not persona realism or Aven’s coaching quality.
-        </div>
+          <div id="drop-zone" class="drop-zone">
+            <span class="upload-symbol" aria-hidden="true">↑</span>
+            <div>
+              <h3>Drop JSON files here</h3>
+              <p>Multiple files supported · Stored in this browser session</p>
+            </div>
+          </div>
 
-        <div class="action-row">
-          <button id="run-mock" class="button">
-            <span aria-hidden="true">▷</span> Run Demo Suite
-          </button>
-          <button id="open-results" class="button secondary" hidden>
-            Review Results →
-          </button>
-        </div>
+          <p id="upload-status" class="feedback"
+             role="status" aria-live="polite"></p>
 
-        <p id="mock-status" class="feedback" role="status" aria-live="polite"></p>
-        <details>
-          <summary>Technical run output</summary>
-          <pre id="mock-output">No demo started in this session.</pre>
-        </details>
+          <div class="library-toolbar">
+            <span id="persona-count" class="badge neutral">0 files</span>
+            <label class="search-label">
+              <span class="sr-only">Search personas</span>
+              <input id="search" type="search"
+                     placeholder="Search names, IDs, or files…">
+            </label>
+          </div>
+
+          <div class="library-layout">
+            <div id="persona-list" class="persona-grid"></div>
+
+            <section id="persona-preview" class="card preview"
+                     aria-label="Persona profile">
+              <div class="empty-state">
+                <div class="empty-orbit" aria-hidden="true">◎</div>
+                <p class="eyebrow">A CLOSER LOOK</p>
+                <h2>Meet your next caller.</h2>
+                <p>Upload a persona and select its card to explore the profile.</p>
+              </div>
+            </section>
+          </div>
+
+          <div class="info-strip">
+            JSON readability checks only. Clinical approval is not verified.
+            Uploaded profiles clear when you refresh this page.
+          </div>
+        </div>
       </section>
 
-      <div class="footnote">
-        Some demo conversations may be rejected because the scripted caller
-        does not follow every persona rule. Hosted results are temporary.
-      </div>
-    </section>
-
-    <section id="results" class="page" hidden>
-      <header>
-        <div>
-          <p class="eyebrow">03 / UNDERSTAND THE OUTPUT</p>
-          <h1>Look closer.<br>Learn from every exchange.</h1>
-          <p class="intro">Explore reported checks and read the conversations behind them.</p>
-        </div>
-        <div class="action-row">
-          <button id="load-latest-run" class="button secondary">
-            Load Latest Run
-          </button>
-          <label class="button upload-label">
-            Import Transcripts
-            <input id="transcript-upload" type="file" accept=".txt" multiple hidden>
-          </label>
-        </div>
-      </header>
-
-      <div class="info-strip">
-        Caller validity and Retell chat success are separate measures.
-        Provisional passes do not establish clinical approval.
-      </div>
-
-      <p id="transcript-status" class="feedback" role="status" aria-live="polite"></p>
-      <div id="result-stats" class="stats-grid"></div>
-      <p id="cost-note" class="muted"></p>
-
-      <div class="results-layout">
-        <section class="card">
-          <h2>Conversations</h2>
-          <label for="result-filter" class="sr-only">Filter conversations</label>
-          <select id="result-filter">
-            <option value="all">All statuses</option>
-            <option value="provisional_pass">Provisional passes</option>
-            <option value="flag">Flagged</option>
-            <option value="reject">Rejected</option>
-          </select>
-          <div id="transcript-list" class="file-list"></div>
-        </section>
-
-        <section id="conversation-preview" class="card">
-          <div class="empty-state">
-            <div class="empty-orbit" aria-hidden="true">◌</div>
-            <h2>The details tell the story</h2>
-            <p>Load a saved run or import transcripts, then choose a conversation.</p>
+      <!-- DEMO SUITE -->
+      <section id="demo" class="page" hidden>
+        <header class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">THE AVEN DEMONSTRATION SUITE</p>
+            <h1>See the process.<br>Follow the conversation.</h1>
+            <p class="intro">
+              Rehearse the complete workflow with scripted callers
+              and a mock version of Aven.
+            </p>
           </div>
-        </section>
+          <div class="hero-rings" aria-hidden="true"></div>
+        </header>
+
+        <div class="journey" aria-label="Workflow overview">
+          <div class="journey-step">
+            <span>01</span> Explore personas
+          </div>
+          <div class="journey-step current">
+            <span>02</span> Run a demo
+          </div>
+          <div class="journey-step">
+            <span>03</span> Review conversations
+          </div>
+        </div>
+
+        <div class="workspace">
+          <div class="demo-layout">
+            <section class="card demo-card">
+              <p class="eyebrow">FIXED DEMONSTRATION SUITE</p>
+              <h2>A complete workflow.<br>One simple rehearsal.</h2>
+              <p class="intro">
+                Run one scripted conversation for each bundled persona.
+                Then explore the saved transcripts and reported checks.
+              </p>
+
+              <div class="demo-facts">
+                <div>
+                  <strong>20</strong>
+                  <span>Bundled personas</span>
+                </div>
+                <div>
+                  <strong>20</strong>
+                  <span>Conversations</span>
+                </div>
+                <div>
+                  <strong>$0</strong>
+                  <span>Paid API cost</span>
+                </div>
+              </div>
+
+              <div class="notice">
+                This is a fixed demo. Uploaded personas do not change the run.
+                Scripted responses demonstrate the workflow rather than
+                establish persona realism or Aven’s coaching quality.
+              </div>
+
+              <div class="action-row">
+                <button id="run-mock" class="button">
+                  <span aria-hidden="true">▷</span> Run Demo Suite
+                </button>
+                <button id="open-results" class="button secondary" hidden>
+                  Review Results →
+                </button>
+              </div>
+
+              <p id="mock-status" class="feedback"
+                 role="status" aria-live="polite"></p>
+
+              <details>
+                <summary>Technical run output</summary>
+                <pre id="mock-output">No demo started in this session.</pre>
+              </details>
+            </section>
+
+            <aside class="demo-guide">
+              <p class="eyebrow">WHAT TO EXPECT</p>
+              <h2>From profiles<br>to perspective.</h2>
+
+              <div class="guide-step">
+                <span>01</span>
+                <div>
+                  <h3>Simulate</h3>
+                  <p>The harness runs the bundled scripted conversations.</p>
+                </div>
+              </div>
+
+              <div class="guide-step">
+                <span>02</span>
+                <div>
+                  <h3>Check</h3>
+                  <p>Rule-based checks assign provisional dispositions.</p>
+                </div>
+              </div>
+
+              <div class="guide-step">
+                <span>03</span>
+                <div>
+                  <h3>Review</h3>
+                  <p>Read the exchanges and inspect the reported results.</p>
+                </div>
+              </div>
+
+              <p class="footnote">
+                Mock callers may fail persona checks because their responses
+                are scripted. Hosted run files are temporary.
+                Hosting costs are separate from API costs.
+              </p>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- RESULTS -->
+      <section id="results" class="page" hidden>
+        <header class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">THE CONVERSATIONS BEHIND THE CHECKS</p>
+            <h1>Look closer.<br>Learn from every exchange.</h1>
+            <p class="intro">
+              Explore reported outcomes and read the conversations behind them.
+            </p>
+          </div>
+          <div class="hero-rings" aria-hidden="true"></div>
+        </header>
+
+        <div class="journey" aria-label="Workflow overview">
+          <div class="journey-step">
+            <span>01</span> Explore personas
+          </div>
+          <div class="journey-step">
+            <span>02</span> Run a demo
+          </div>
+          <div class="journey-step current">
+            <span>03</span> Review conversations
+          </div>
+        </div>
+
+        <div class="workspace">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">EXPLORE THE OUTPUT</p>
+              <h2>Your conversation results</h2>
+              <p class="muted">Load saved runs or import harness transcripts.</p>
+            </div>
+
+            <div class="action-row">
+              <button id="load-latest-run" class="button secondary">
+                Load Latest Run
+              </button>
+              <label class="button upload-label">
+                Import Transcripts <span aria-hidden="true">↗</span>
+                <input id="transcript-upload" type="file"
+                       accept=".txt" multiple hidden>
+              </label>
+            </div>
+          </div>
+
+          <div class="info-strip">
+            Caller validity and Retell chat success are separate measures.
+            Provisional passes do not establish clinical approval.
+          </div>
+
+          <p id="transcript-status" class="feedback"
+             role="status" aria-live="polite"></p>
+
+          <div id="result-stats" class="stats-grid"></div>
+          <p id="cost-note" class="muted"></p>
+
+          <div class="results-layout">
+            <section class="card">
+              <p class="eyebrow">BROWSE EXCHANGES</p>
+              <h2>Conversations</h2>
+              <label for="result-filter" class="sr-only">
+                Filter conversations
+              </label>
+              <select id="result-filter">
+                <option value="all">All statuses</option>
+                <option value="provisional_pass">Provisional passes</option>
+                <option value="flag">Flagged</option>
+                <option value="reject">Rejected</option>
+              </select>
+              <div id="transcript-list" class="file-list"></div>
+            </section>
+
+            <section id="conversation-preview" class="card">
+              <div class="empty-state">
+                <div class="empty-orbit" aria-hidden="true">◎</div>
+                <p class="eyebrow">BEHIND EVERY RESULT</p>
+                <h2>The details tell the story.</h2>
+                <p>
+                  Load a run or import transcripts, then select a conversation.
+                </p>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div>
+        <strong>CENTER FOR CARE OPTIMIZATION</strong>
+        <span> / Aven Simulator</span>
       </div>
-    </section>
-  </main>
+      <p>Synthetic callers. Scripted demo mode.</p>
+    </footer>
+
+  </div>
 </body>
 </html>
