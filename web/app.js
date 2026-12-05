@@ -89,7 +89,7 @@ function openPage(name) {
   });
 }
 
-document.querySelectorAll(".nav-button").forEach((button) => {
+document.querySelectorAll(".nav-button[data-page]").forEach((button) => {
   button.addEventListener("click", () => openPage(button.dataset.page));
 });
 

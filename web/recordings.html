@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recorded Tests | Aven Simulator</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="recordings.css">
+  <script src="recordings.js" defer></script>
+</head>
+<body>
+  <div class="site-shell">
+    <div class="masthead">
+      <a class="brand" href="./">
+        <span class="logo-wrap">
+          <img src="cco-logo.png" alt="">
+        </span>
+        <span class="organization">CENTER FOR<br>CARE OPTIMIZATION</span>
+        <span class="brand-divider"></span>
+        <span class="product-name">Aven Simulator</span>
+      </a>
+
+      <nav aria-label="Main navigation">
+        <a class="nav-button" href="./">Workspace</a>
+        <a class="nav-button active" href="recordings.html"
+           aria-current="page">Recorded Tests</a>
+      </nav>
+
+      <span class="mode-badge">Recorded playback</span>
+    </div>
+
+    <main>
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">THE RECORDED TEST COLLECTION</p>
+          <h1>Real test records.<br>A closer look.</h1>
+          <p class="intro">
+            Replay saved synthetic AI conversations and explore
+            the reported checks behind each result.
+          </p>
+        </div>
+        <div class="hero-rings" aria-hidden="true"></div>
+      </header>
+
+      <div class="recorded-banner">
+        <strong>Recorded AI tests · Not live generation</strong>
+        <span>
+          Playback makes no new AI API calls.
+          Costs shown were reported during the original tests.
+        </span>
+      </div>
+
+      <div class="workspace">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">DEVELOPMENT RUN ARCHIVE</p>
+            <h2>Choose a recorded run</h2>
+            <p class="muted">
+              November 2026 development tests.
+              Provisional caller-validity results; clinical review pending.
+            </p>
+          </div>
+        </div>
+
+        <p id="archive-status" role="status" aria-live="polite">
+          Loading recorded tests…
+        </p>
+
+        <div id="run-gallery" class="run-gallery"></div>
+
+        <section id="run-workspace" hidden>
+          <div class="archive-heading">
+            <div>
+              <p class="eyebrow">SELECTED BATCH</p>
+              <h2 id="run-title"></h2>
+              <p id="run-description" class="muted"></p>
+            </div>
+            <span class="badge warning">Clinical review pending</span>
+          </div>
+
+          <div id="archive-stats" class="stats-grid"></div>
+
+          <p class="muted">
+            Execution errors can also be rejected records.
+            Error counts overlap with dispositions.
+            Reported API costs exclude hosting and are not verified billing totals.
+          </p>
+
+          <div class="playback-layout">
+            <section class="card">
+              <p class="eyebrow">SELECT A CALLER</p>
+              <h2>Conversations</h2>
+
+              <label for="archive-filter" class="sr-only">
+                Filter recorded conversations
+              </label>
+              <select id="archive-filter">
+                <option value="all">All conversations</option>
+                <option value="pass">Provisional passes</option>
+                <option value="flag">Flagged</option>
+                <option value="reject">Rejected</option>
+                <option value="error">Execution errors</option>
+              </select>
+
+              <div id="archive-conversations" class="file-list"></div>
+            </section>
+
+            <section class="card playback-card">
+              <div class="player-heading">
+                <div>
+                  <p class="eyebrow">RECORDED CONVERSATION</p>
+                  <h2 id="player-title"></h2>
+                </div>
+                <span id="playback-state" class="badge neutral">
+                  Ready to replay
+                </span>
+              </div>
+
+              <p id="player-description" class="muted"></p>
+
+              <div class="player-controls">
+                <button id="play-button" class="button">Play Recording</button>
+                <button id="restart-button" class="button secondary">
+                  Restart
+                </button>
+                <button id="show-all-button" class="button secondary">
+                  Show Full Transcript
+                </button>
+
+                <label class="speed-control">
+                  Playback speed
+                  <select id="playback-speed">
+                    <option value="1800">1×</option>
+                    <option value="900">2×</option>
+                    <option value="450">4×</option>
+                  </select>
+                </label>
+              </div>
+
+              <p class="muted">
+                Accelerated message-by-message playback.
+                Speed does not reproduce the original response timing.
+              </p>
+
+              <progress id="playback-progress" value="0" max="1"
+                        aria-label="Recording progress"></progress>
+
+              <div class="playback-metrics">
+                <div>
+                  <span>Messages revealed</span>
+                  <strong id="message-progress">0 / 0</strong>
+                </div>
+                <div>
+                  <span>Caller messages revealed</span>
+                  <strong id="caller-progress">0</strong>
+                </div>
+                <div>
+                  <span>Current recorded node</span>
+                  <strong id="node-progress">Not started</strong>
+                </div>
+              </div>
+
+              <div id="playback-feed" class="playback-feed"
+                   tabindex="0" aria-label="Recorded conversation messages"></div>
+
+              <div id="recorded-outcome" hidden></div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div>
+        <strong>CENTER FOR CARE OPTIMIZATION</strong>
+        <span> / Aven Simulator</span>
+      </div>
+      <p>Saved synthetic tests. Transparent playback.</p>
+    </footer>
+  </div>
+</body>
+</html>
